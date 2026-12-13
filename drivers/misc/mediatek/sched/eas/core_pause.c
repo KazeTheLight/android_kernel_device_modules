@@ -325,7 +325,7 @@ int sched_pause_cpu(int cpu)
 	}
 
 	/* Prevent to pause the last 32 bit CPU */
-	if (cpu_dev->offline_disabled == true) {
+	if (dev_offline_disabled(cpu_dev)) {
 		err = -EBUSY;
 		return err;
 	}
@@ -613,7 +613,6 @@ void sched_pause_init(void)
 				hook_rvh_get_nohz_timer_target,	NULL);
 	register_trace_android_rvh_can_migrate_task(hook_rvh_can_migrate_task, NULL);
 	register_trace_android_rvh_find_busiest_queue(hook_rvh_find_busiest_queue, NULL);
-	register_trace_android_rvh_find_new_ilb(hook_rvh_find_new_ilb, NULL);
 }
 
 static ssize_t show_sched_core_pause_info(struct kobject *kobj,

@@ -1222,7 +1222,7 @@ static unsigned long cpu_load(struct rq *rq)
 static void update_cfs_rq_h_load(struct cfs_rq *cfs_rq)
 {
 	struct rq *rq = rq_of(cfs_rq);
-	struct sched_entity *se = cfs_rq->tg->se[cpu_of(rq)];
+	struct sched_entity *se = tg_se(cfs_rq->tg, cpu_of(rq));
 	unsigned long now = jiffies;
 	unsigned long load;
 
