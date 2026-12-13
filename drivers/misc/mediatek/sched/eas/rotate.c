@@ -206,7 +206,7 @@ void task_check_for_rotation(struct rq *src_rq)
 		return;
 	}
 
-	if (!(rd->android_vendor_data1)) {
+	if (!READ_ONCE(mtk_many_heavy_tasks)) {
 		irq_log_store();
 		return;
 	}
