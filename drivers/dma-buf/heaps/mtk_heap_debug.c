@@ -1859,8 +1859,8 @@ static void mtk_dmabuf_dump_heap(struct dma_heap *heap,
 			heap = dma_heap_find(debug_heap_list[i].heap_name);
 			if (heap) {
 				dma_heap_default_show(heap, s, HEAP_DUMP_SKIP_RB_DUMP);
-				dma_heap_put(heap);
 				heap_sz += get_dma_heap_buffer_total(heap);
+				dma_heap_put(heap);
 			}
 		}
 		dmabuf_dump(s, "non-dma_heap buffer total:%ld KB\n",
