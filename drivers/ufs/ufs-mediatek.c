@@ -3238,6 +3238,11 @@ void _ufs_mtk_dbg_dump(struct ufs_hba *hba, u32 latest_cnt)
 }
 #endif
 
+static int ufs_mtk_get_hba_nortt(struct ufs_hba *hba)
+{
+	return MTK_MAX_NUM_RTT;
+}
+
 /*
  * struct ufs_hba_mtk_vops - UFS MTK specific variant operations
  *
