@@ -26,10 +26,7 @@
 
 #include <trace/hooks/vendor_hooks.h>
 #include <trace/hooks/sched.h>
-#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
-#include <drivers/android/binder_internal.h>
-#include <trace/hooks/binder.h>
-#endif
+#include "binder_inherit.h"
 #include <trace/hooks/rwsem.h>
 #include <trace/hooks/futex.h>
 #include <trace/hooks/dtask.h>
@@ -842,7 +839,6 @@ unsigned long cpu_cap_ceiling(int cpu)
 	return clamp_t(unsigned long, cap_ceiling,
 		READ_ONCE(per_cpu(min_freq_scale, cpu)), READ_ONCE(per_cpu(max_freq_scale, cpu)));
 }
-#endif
 
 unsigned long get_tgid_util(int tgid)
 {
@@ -1764,7 +1760,6 @@ out_unlock:
 	spin_unlock_irqrestore(&RWSEM_SPIN_LOCK, flags);
 }
 
-#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static bool start_turbo_inherit(struct task_struct *task,
 				int type,
 				int cnt)
@@ -1905,7 +1900,6 @@ static inline void sub_inherit_types(struct task_struct *task, int type)
 	atomic_sub(type_number(type), &turbo_data->inherit_types);
 }
 
-#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static bool binder_start_turbo_inherit(struct task_struct *from,
 					struct task_struct *to)
 {
@@ -1964,7 +1958,6 @@ static bool is_inherit_turbo(struct task_struct *task, int type)
 
 	return get_value_with_type(inherit_types, type) > 0;
 }
-#endif
 
 static bool is_turbo_task(struct task_struct *p)
 {
