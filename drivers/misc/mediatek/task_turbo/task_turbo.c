@@ -23,11 +23,13 @@
 
 #include <kernel/futex/futex.h>
 #include <kernel/sched/sched.h>
-#include <drivers/android/binder_internal.h>
 
 #include <trace/hooks/vendor_hooks.h>
 #include <trace/hooks/sched.h>
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
+#include <drivers/android/binder_internal.h>
 #include <trace/hooks/binder.h>
+#endif
 #include <trace/hooks/rwsem.h>
 #include <trace/hooks/futex.h>
 #include <trace/hooks/dtask.h>
@@ -103,12 +105,8 @@ LIST_HEAD(hmp_domains);
 } while (0)
 
 #define RWSEM_READER_OWNED	(1UL << 0)
-#define RWSEM_RD_NONSPINNABLE	(1UL << 1)
-#define RWSEM_WR_NONSPINNABLE	(1UL << 2)
-#define RWSEM_NONSPINNABLE	(RWSEM_RD_NONSPINNABLE | RWSEM_WR_NONSPINNABLE)
+#define RWSEM_NONSPINNABLE	(1UL << 1)
 #define RWSEM_OWNER_FLAGS_MASK	(RWSEM_READER_OWNED | RWSEM_NONSPINNABLE)
-#define RWSEM_WRITER_LOCKED	(1UL << 0)
-#define RWSEM_WRITER_MASK	RWSEM_WRITER_LOCKED
 
 DEFINE_PER_CPU(struct hmp_domain *, hmp_cpu_domain);
 #if IS_ENABLED(CONFIG_ARM64)
@@ -832,6 +830,7 @@ static void update_cpu_loading(void)
 	avg_cpu_loading /= max_cpus;
 	mutex_unlock(&cpu_loading_lock);
 }
+#endif
 
 #if IS_ENABLED(CONFIG_ARM64)
 unsigned long cpu_cap_ceiling(int cpu)
@@ -1180,7 +1179,7 @@ static void probe_android_rvh_rtmutex_prepare_setprio(void *ignore, struct task_
 					set_next_task(rq, p);
 
 				trace_turbo_rtmutex_prepare_setprio(turbo_data, p);
-				__task_rq_unlock(rq, &rf);
+				__task_rq_unlock(rq, p, &rf);
 			}
 		}
 	}
@@ -1239,8 +1238,22 @@ static void probe_android_vh_alter_rwsem_list_add(void *ignore, struct rwsem_wai
 							struct rw_semaphore *sem,
 							bool *already_on_list)
 {
-	rwsem_list_add(waiter->task, &waiter->list, &sem->wait_list);
-	*already_on_list = true;
+	struct rwsem_waiter *first = sem->first_waiter;
+	struct rwsem_waiter *pos;
+
+	/* wait_lock held. Keep the head and any pending handoff intact. */
+	if (*already_on_list || !first || !sub_feat_enable(SUB_FEAT_LOCK) ||
+	    !is_turbo_task(waiter->task))
+		return;
+
+	/* first is itself a waiter and anchors the circular list. */
+	list_for_each_entry(pos, &first->list, list) {
+		if (!is_turbo_task(pos->task)) {
+			list_add_tail(&waiter->list, &pos->list);
+			*already_on_list = true;
+			return;
+		}
+	}
 }
 
 static void probe_android_vh_rwsem_wait_start(void *ignore, struct rw_semaphore *sem)
@@ -1248,6 +1261,7 @@ static void probe_android_vh_rwsem_wait_start(void *ignore, struct rw_semaphore 
 	rwsem_start_turbo_inherit(sem);
 }
 
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static void probe_android_vh_binder_transaction_init(void *ignore, struct binder_transaction *t)
 {
 	t->android_vendor_data1 = 0;
@@ -1399,29 +1413,18 @@ static void probe_android_rvh_select_task_rq_fair(void *ignore, struct task_stru
 	*target_cpu = select_turbo_cpu(p);
 }
 
-static inline struct task_struct *tt_rwsem_owner(struct rw_semaphore *sem)
+/* Reader hints can outlive their task. Inspect the pointer and flags together. */
+static struct task_struct *get_rwsem_writer(struct rw_semaphore *sem)
 {
-	return (struct task_struct *)
-		(atomic_long_read(&sem->owner) & ~RWSEM_OWNER_FLAGS_MASK);
-}
+	unsigned long value;
+	struct task_struct *owner;
 
-static inline bool rwsem_test_oflags(struct rw_semaphore *sem, long flags)
-{
-	return atomic_long_read(&sem->owner) & flags;
-}
-
-static inline bool tt_is_rwsem_reader_owned(struct rw_semaphore *sem)
-{
-#if IS_ENABLED(CONFIG_DEBUG_RWSEMS)
-	/*
-	 * Check the count to see if it is write-locked.
-	 */
-	long count = atomic_long_read(&sem->count);
-
-	if (count & RWSEM_WRITER_MASK)
-		return false;
-#endif
-	return rwsem_test_oflags(sem, RWSEM_READER_OWNED);
+	guard(rcu)();
+	value = atomic_long_read(&sem->owner);
+	if (value & RWSEM_READER_OWNED)
+		return NULL;
+	owner = (struct task_struct *)(value & ~RWSEM_OWNER_FLAGS_MASK);
+	return owner ? tryget_task_struct(owner) : NULL;
 }
 
 /*
@@ -1714,41 +1717,6 @@ out_unlock:
 	spin_unlock_irqrestore(&RWSEM_SPIN_LOCK, flags);
 }
 
-static void rwsem_list_add(struct task_struct *task,
-			   struct list_head *entry,
-			   struct list_head *head)
-{
-	if (!sub_feat_enable(SUB_FEAT_LOCK)) {
-		list_add_tail(entry, head);
-		return;
-	}
-
-	if (is_turbo_task(task)) {
-		struct list_head *pos = NULL;
-		struct list_head *n = NULL;
-		struct rwsem_waiter *waiter = NULL;
-		struct rwsem_waiter *entry_waiter;
-
-		/*
-		 * Insert turbo task prior to first non-turbo task.
-		 * Make sure only the first waiter can have its handoff_set
-		 * set here.
-		 */
-		entry_waiter = list_entry(entry, struct rwsem_waiter, list);
-		list_for_each_safe(pos, n, head) {
-			waiter = list_entry(pos,
-					struct rwsem_waiter, list);
-			if (!is_turbo_task(waiter->task)) {
-				entry_waiter->handoff_set = waiter->handoff_set;
-				waiter->handoff_set = false;
-				list_add(entry, waiter->list.prev);
-				return;
-			}
-		}
-	}
-	list_add_tail(entry, head);
-}
-
 static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 {
 	unsigned long flags;
@@ -1796,6 +1764,7 @@ out_unlock:
 	spin_unlock_irqrestore(&RWSEM_SPIN_LOCK, flags);
 }
 
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static bool start_turbo_inherit(struct task_struct *task,
 				int type,
 				int cnt)
@@ -1936,6 +1905,7 @@ static inline void sub_inherit_types(struct task_struct *task, int type)
 	atomic_sub(type_number(type), &turbo_data->inherit_types);
 }
 
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static bool binder_start_turbo_inherit(struct task_struct *from,
 					struct task_struct *to)
 {
@@ -1994,6 +1964,7 @@ static bool is_inherit_turbo(struct task_struct *task, int type)
 
 	return get_value_with_type(inherit_types, type) > 0;
 }
+#endif
 
 static bool is_turbo_task(struct task_struct *p)
 {
@@ -2042,7 +2013,7 @@ static void init_turbo_attr(struct task_struct *p)
 	turbo_data->throttle_time_backup = 0;
 }
 
-int get_turbo_feats(void)
+static int get_turbo_feats(void)
 {
 	return task_turbo_feats;
 }
@@ -2257,9 +2228,10 @@ static inline bool cgroup_check_set_turbo(struct task_struct *p)
 		return false;
 
 	/* set critical tasks for UI or UX to turbo */
+	guard(rcu)();
 	return (turbo_data->render ||
 	       (p == p->group_leader &&
-		p->real_parent->pid != 1));
+		rcu_dereference(p->real_parent)->pid != 1));
 }
 
 /*
@@ -3173,6 +3145,7 @@ static int __init init_task_turbo(void)
 	goto failed;
 	}
 
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 	ret = register_trace_android_vh_binder_transaction_init(
 			probe_android_vh_binder_transaction_init, NULL);
 	if (ret) {
@@ -3193,6 +3166,7 @@ static int __init init_task_turbo(void)
 		ret_erri_line = __LINE__;
 		goto failed;
 	}
+#endif
 
 	ret = register_trace_android_vh_rwsem_init(
 			probe_android_vh_rwsem_init, NULL);
