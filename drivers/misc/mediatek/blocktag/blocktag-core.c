@@ -550,8 +550,7 @@ static int mtk_btag_sub_open(struct inode *inode, struct file *file)
 
 	if (!rc) {
 		struct seq_file *m = file->private_data;
-		struct dentry *entry = container_of(inode->i_dentry.first,
-			struct dentry, d_u.d_alias);
+		struct dentry *entry = file_dentry(file);
 
 		if (entry && entry->d_parent) {
 			pr_notice("proc_open: %s/%s\n",
