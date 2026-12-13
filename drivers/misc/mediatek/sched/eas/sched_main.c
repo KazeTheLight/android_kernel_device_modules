@@ -2,6 +2,7 @@
 /*
  * Copyright (c) 2021 MediaTek Inc.
  */
+#include <asm/android_task.h>
 #include <linux/init.h>
 #include <linux/module.h>
 #include <linux/sched.h>
