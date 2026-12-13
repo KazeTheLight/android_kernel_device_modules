@@ -10,6 +10,7 @@ struct platform_device;
 #define MTK_DRM_DRV_H
 
 #include <drm/drm_fb_helper.h>
+#include <drm/drm_print.h>
 #include <uapi/drm/mediatek_drm.h>
 #include <linux/types.h>
 #include <linux/io.h>
