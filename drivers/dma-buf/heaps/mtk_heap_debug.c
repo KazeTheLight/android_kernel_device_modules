@@ -378,7 +378,7 @@ int add_pid_map_entry(struct dump_fd_data *fddata, pid_t num, const char *comm)
 
 	if (map[idx].id == 0) {
 		map[idx].id = num;
-		strncpy(map[idx].name, comm, TASK_COMM_LEN - 1);
+		strscpy_pad(map[idx].name, comm, sizeof(map[idx].name));
 		/* update idx */
 		fddata->cache_idx_w++;
 	}
@@ -638,7 +638,7 @@ dmabuf_rbtree_dbg_add_return(struct dump_fd_data *fd_data, const struct dma_buf 
 	if (dmabuf_rb_check) {
 		spin_lock((spinlock_t *)&dmabuf->name_lock);
 		dmabuf_dump(fd_data->constd.s,
-			    "add2rbtree done| inode:%lu, sz:%zu, cnt:%ld, name:%s\n",
+			    "add2rbtree done| inode:%llu, sz:%zu, cnt:%ld, name:%s\n",
 			    file_inode(dmabuf->file)->i_ino,
 			    dmabuf->size,
 			    file_count(dmabuf->file),
@@ -1018,7 +1018,7 @@ static int dma_heap_buf_dump_cb(const struct dma_buf *dmabuf, void *priv)
 		return 0;
 
 	spin_lock((spinlock_t *)&dmabuf->name_lock);
-	dmabuf_dump(s, "inode:%-8lu size(Byte):%-10zu count:%-2ld cache_sg:%d  exp:%s\tname:%s\n",
+	dmabuf_dump(s, "inode:%-8llu size(Byte):%-10zu count:%-2ld cache_sg:%d  exp:%s\tname:%s\n",
 		    file_inode(dmabuf->file)->i_ino,
 		    dmabuf->size,
 		    file_count(dmabuf->file) - delta,
