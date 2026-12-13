@@ -36,7 +36,6 @@ static u32 mrdump_ka_done;
 
 static unsigned long *mrdump_ka;
 static int *mrdump_ko;
-static unsigned long _mrdump_krb;
 static unsigned int _mrdump_kns;
 static u8 *mrdump_kn;
 static unsigned int *mrdump_km;
@@ -121,7 +120,6 @@ static void mrdump_ka_work_func(struct work_struct *work)
 	kinfo = &(dbg_kinfo->info);
 	if (dbg_kinfo->magic_number == DEBUG_KINFO_MAGIC) {
 		_mrdump_kns = kinfo->num_syms;
-		_mrdump_krb = kinfo->_relative_pa + kimage_voffset;
 		mrdump_ko = (void *)(kinfo->_offsets_pa + kimage_voffset);
 		mrdump_kn = (void *)(kinfo->_names_pa + kimage_voffset);
 		mrdump_ktt = (void *)(kinfo->_token_table_pa + kimage_voffset);
