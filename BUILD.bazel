@@ -51,6 +51,14 @@ genrule(
     visibility = ["//visibility:public"],
 )
 
+load("//kernel_device_modules-6.6:kernel/kleaf/ack_headers.bzl", "ack_headers")
+
+filegroup(
+    name = "mtk_use_gki_unsafe_headers",
+    srcs = ack_headers,
+    visibility = ["//visibility:public"],
+)
+
 # mgk_64_k66
 load("//kernel_device_modules-6.6:kernel/kleaf/mgk_64.bzl",
      "mgk_64_defconfig",
@@ -91,7 +99,8 @@ define_mgk(
     platform_device_userdebug_modules = mgk_64_platform_device_userdebug_modules,
     device_user_modules = mgk_64_device_user_modules,
     platform_device_user_modules = mgk_64_platform_device_user_modules,
-    symbol_list = mgk_kmi_symbol_list,
+    # w612: ACK 6.12 does not export //kernel-6.6:android/abi_gki_aarch64_mtk.
+    symbol_list = None,
     # w612 safety: never generate or touch device DTB/DTBO from CI.
     # The kernel image is built without dtb_files; packaging must use the
     # stock DTB from the device image, never a rebuilt one.
