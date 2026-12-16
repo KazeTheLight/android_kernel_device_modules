@@ -133,6 +133,11 @@ mgk_64_kleaf_user_modules = [
 
 
 mgk_64_module_outs = [
+    "drivers/soc/mediatek/mtk-socinfo.ko",
+    "drivers/firmware/arm_ffa/ffa-core.ko",
+    "drivers/mmc/core/mmc_block.ko",
+    "block/bfq.ko",
+    "drivers/misc/rpmb-core.ko",
 ]
 
 # w612: the ACK 6.12 base lists can already carry entries the donor list
