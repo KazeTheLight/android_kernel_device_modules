@@ -1037,7 +1037,7 @@ static int dma_heap_buf_dump_cb(const struct dma_buf *dmabuf, void *priv)
 }
 
 /* support @heap == NULL*/
-static int dma_heap_total_cb(const struct dma_buf *dmabuf,
+static int __maybe_unused dma_heap_total_cb(const struct dma_buf *dmabuf,
 			     void *priv)
 {
 	struct mtk_heap_dump_s *dump_info = (typeof(dump_info))priv;

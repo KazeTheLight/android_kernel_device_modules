@@ -3008,6 +3008,7 @@ out:
 }
 
 static int ufs_mtk_clk_scale_notify(struct ufs_hba *hba, bool scale_up,
+				    u32 target_freq,
 				    enum ufs_notify_change_status status)
 {
 	if (!ufshcd_is_clkscaling_supported(hba) || !hba->clk_scaling.is_enabled)

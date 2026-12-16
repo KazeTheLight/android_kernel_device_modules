@@ -355,8 +355,9 @@ struct ufs_hba_variant_ops {
 	int	(*init)(struct ufs_hba *);
 	void    (*exit)(struct ufs_hba *);
 	u32	(*get_ufs_hci_version)(struct ufs_hba *);
-	int	(*clk_scale_notify)(struct ufs_hba *, bool,
+	int	(*clk_scale_notify)(struct ufs_hba *, bool, u32,
 				    enum ufs_notify_change_status);
+	int	(*freq_to_gear_speed)(struct ufs_hba *, u32);
 	int	(*setup_clocks)(struct ufs_hba *, bool,
 				enum ufs_notify_change_status);
 	int	(*hce_enable_notify)(struct ufs_hba *,
