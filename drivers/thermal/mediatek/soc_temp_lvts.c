@@ -301,7 +301,7 @@ static int lvts_read_tc_temperature(struct lvts_data *lvts_data, unsigned int tz
 
 static int soc_temp_lvts_read_temp(struct thermal_zone_device *tz, int *temperature)
 {
-	struct soc_temp_tz *lvts_tz = (struct soc_temp_tz *)tz->devdata;
+	struct soc_temp_tz *lvts_tz = (struct soc_temp_tz *)thermal_zone_device_priv(tz);
 	struct lvts_data *lvts_data = lvts_tz->lvts_data;
 
 	if (lvts_tz->id == 0)
@@ -1017,7 +1017,7 @@ static void update_all_tc_hw_reboot_point(struct lvts_data *lvts_data,
 static int soc_temp_lvts_set_trip_temp(struct thermal_zone_device *tz,
 		int trip, int temp)
 {
-	struct soc_temp_tz *lvts_tz = (struct soc_temp_tz *)tz->devdata;
+	struct soc_temp_tz *lvts_tz = (struct soc_temp_tz *)thermal_zone_device_priv(tz);
 	struct lvts_data *lvts_data = lvts_tz->lvts_data;
 	const struct thermal_trip *trip_points;
 

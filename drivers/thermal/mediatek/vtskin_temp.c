@@ -18,7 +18,7 @@
 
 static int __vtskin_get_temp(struct thermal_zone_device *tz, int *temp)
 {
-	struct vtskin_temp_tz *skin_tz = (struct vtskin_temp_tz *)tz->devdata;
+	struct vtskin_temp_tz *skin_tz = (struct vtskin_temp_tz *)thermal_zone_device_priv(tz);
 	struct vtskin_data *skin_data = skin_tz->skin_data;
 	struct vtskin_tz_param *skin_param = skin_data->params;
 	struct thermal_zone_device *tzd;
@@ -42,7 +42,7 @@ static int __vtskin_get_temp(struct thermal_zone_device *tz, int *temp)
 		}
 
 		tzd = skin_param[skin_tz->id].tzd[i];
-		if (IS_ERR_OR_NULL(tzd) || !tzd->ops || !tzd->ops->get_temp) {
+		if (IS_ERR_OR_NULL(tzd)) {
 			dev_err(skin_data->dev, "get %s temp fail\n", sensor_name);
 			*temp = THERMAL_TEMP_INVALID;
 			return -EINVAL;
@@ -52,7 +52,7 @@ static int __vtskin_get_temp(struct thermal_zone_device *tz, int *temp)
 			if (strncmp(tzd->type, "vtskin", strlen("vtskin")) == 0)
 				ret = __vtskin_get_temp(tzd, &tz_temp);
 			else
-				ret = tzd->ops->get_temp(tzd, &tz_temp);
+				ret = thermal_zone_get_temp(tzd, &tz_temp);
 
 			if (ret < 0) {
 				dev_err(skin_data->dev, "%s get_temp fail %d\n", sensor_name, ret);
@@ -79,7 +79,7 @@ static int __vtskin_get_temp(struct thermal_zone_device *tz, int *temp)
 				if (strncmp(tzd->type, "vtskin", strlen("vtskin")) == 0)
 					ret = __vtskin_get_temp(tzd, &tz_temp);
 				else
-					ret = tzd->ops->get_temp(tzd, &tz_temp);
+					ret = thermal_zone_get_temp(tzd, &tz_temp);
 
 				if (ret < 0) {
 					dev_err(skin_data->dev, "%s get_temp fail %d\n", sensor_name, ret);
@@ -111,7 +111,7 @@ static int __vtskin_get_temp(struct thermal_zone_device *tz, int *temp)
 
 static int vtskin_get_temp(struct thermal_zone_device *tz, int *temp)
 {
-	struct vtskin_temp_tz *skin_tz = (struct vtskin_temp_tz *)tz->devdata;
+	struct vtskin_temp_tz *skin_tz = (struct vtskin_temp_tz *)thermal_zone_device_priv(tz);
 	struct vtskin_data *skin_data = skin_tz->skin_data;
 	int ret;
 
