@@ -92,5 +92,8 @@ define_mgk(
     device_user_modules = mgk_64_device_user_modules,
     platform_device_user_modules = mgk_64_platform_device_user_modules,
     symbol_list = mgk_kmi_symbol_list,
-    dtb_files = ["mediatek/klee.dtb", "mediatek/xiaomi_mt6899_common.dtb"],
+    # w612 safety: never generate or touch device DTB/DTBO from CI.
+    # The kernel image is built without dtb_files; packaging must use the
+    # stock DTB from the device image, never a rebuilt one.
+    dtb_files = [],
 )
