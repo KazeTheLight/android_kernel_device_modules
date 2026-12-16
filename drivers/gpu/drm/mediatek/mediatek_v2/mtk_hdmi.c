@@ -22,7 +22,7 @@
 #include <drm/drm_scdc_helper.h>
 #include <drm/drm_displayid.h>
 #include <drm/drm_probe_helper.h>
-#include <drm/mediatek_drm.h>
+#include <uapi/drm/mediatek_drm.h>
 
 #include <media/cec.h>
 #include <media/cec-notifier.h>

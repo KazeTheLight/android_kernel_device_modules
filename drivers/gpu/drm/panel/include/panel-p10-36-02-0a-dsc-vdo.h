@@ -9,7 +9,7 @@
 
 #include <drm/drm_panel.h>
 #include <drm/drm_modes.h>
-#include <drm/mediatek_drm.h>
+#include <uapi/drm/mediatek_drm.h>
 #include "mi_panel_ext.h"
 
 #define REGFLAG_CMD			0xFFFA

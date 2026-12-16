@@ -15,7 +15,7 @@
 #include <drm/drm_panel.h>
 #include <drm/drm_print.h>
 #include <drm/drm_probe_helper.h>
-#include <drm/mediatek_drm.h>
+#include <uapi/drm/mediatek_drm.h>
 #include <linux/arm-smccc.h>
 #include <linux/clk.h>
 #include <linux/device.h>

@@ -8,7 +8,7 @@
 
 #include <drm/drm_panel.h>
 #include <drm/drm_modes.h>
-#include <drm/mediatek_drm.h>
+#include <uapi/drm/mediatek_drm.h>
 #include "../mtk_panel_ext.h"
 
 struct LCM_setting_table {
