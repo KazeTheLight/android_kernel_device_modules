@@ -88,7 +88,8 @@
 #define UART_RX_DUMP_MAXLEN	4000
 #define UART_TX_DUMP_MAXLEN	1000
 #define UART_TX_DUMP_MINLEN	1
-#define CONFIG_UART_DMA_DATA_RECORD
+/* w612: debug record uses uart_state.xmit/circ_buf removed in 6.12; disabled for milestone 1 */
+/* #define CONFIG_UART_DMA_DATA_RECORD */
 #define DBG_STAT_WD_ACT		BIT(5)
 #define MAX_POLL_CNT_RX		200
 #define MAX_POLL_CNT_TX		900
