@@ -792,7 +792,7 @@ void set_tgid_basic_vip(int tgid)
 	rcu_read_lock();
 	group_leader = find_task_by_vpid(tgid);
 	if (group_leader) {
-		list_for_each_entry(p, &group_leader->thread_group, thread_group) {
+		for_each_thread(group_leader, p) {
 			get_task_struct(p);
 			vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 			vts->basic_vip = true;
@@ -811,7 +811,7 @@ void unset_tgid_basic_vip(int tgid)
 	rcu_read_lock();
 	group_leader = find_task_by_vpid(tgid);
 	if (group_leader) {
-		list_for_each_entry(p, &group_leader->thread_group, thread_group) {
+		for_each_thread(group_leader, p) {
 			get_task_struct(p);
 			vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 			vts->basic_vip = false;

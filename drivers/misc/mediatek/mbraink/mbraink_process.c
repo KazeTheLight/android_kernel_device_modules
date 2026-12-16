@@ -190,6 +190,7 @@ void mbraink_get_thread_stat_info(pid_t current_pid_idx, pid_t current_tid,
 	struct task_struct *s = NULL;
 	struct pid *parent_pid = NULL;
 	u64 stime = 0, utime = 0;
+	(void)current_tid;
 	int ret = 0;
 	u64 thread_jiffies = 0;
 	int priority = 0;

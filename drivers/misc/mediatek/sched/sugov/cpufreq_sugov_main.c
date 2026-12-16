@@ -38,6 +38,25 @@
 #include <mt-plat/mtk_irq_mon.h>
 #include "sched_version_ctrl.h"
 
+static inline unsigned long mtk_uclamp_rq_util_with(struct rq *rq,
+		unsigned long util, struct task_struct *p)
+{
+#ifdef CONFIG_UCLAMP_TASK
+	unsigned long min_util = uclamp_rq_get(rq, UCLAMP_MIN);
+	unsigned long max_util = uclamp_rq_get(rq, UCLAMP_MAX);
+
+	if (p) {
+		min_util = max(min_util, uclamp_eff_value(p, UCLAMP_MIN));
+		max_util = max(max_util, uclamp_eff_value(p, UCLAMP_MAX));
+	}
+	if (unlikely(min_util >= max_util))
+		return min_util;
+	return clamp(util, min_util, max_util);
+#else
+	return util;
+#endif
+}
+
 #define CREATE_TRACE_POINTS
 #include "sugov_trace.h"
 
@@ -310,7 +329,7 @@ inline int curr_clamp(struct rq *rq, unsigned long *util)
  * required to meet deadlines.
  */
 unsigned long mtk_cpu_util(unsigned int cpu, unsigned long util_cfs,
-				 enum cpu_util_type type,
+				 enum schedutil_type type,
 				 struct task_struct *p,
 				 unsigned long min_cap, unsigned long max_cap)
 {
@@ -600,7 +619,7 @@ static void sugov_iowait_apply(struct sugov_cpu *sg_cpu, u64 time,
 	 * into the same scale so we can compare.
 	 */
 	boost = (sg_cpu->iowait_boost * max_cap) >> SCHED_CAPACITY_SHIFT;
-	boost = uclamp_rq_util_with(cpu_rq(sg_cpu->cpu), boost, NULL);
+	boost = mtk_uclamp_rq_util_with(cpu_rq(sg_cpu->cpu), boost, NULL);
 	if (sg_cpu->util < boost)
 		sg_cpu->util = boost;
 }

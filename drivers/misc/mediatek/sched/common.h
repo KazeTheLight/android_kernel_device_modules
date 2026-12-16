@@ -15,6 +15,25 @@
 #define RAVG_HIST_SIZE_MAX (5)
 #define FLT_NR_CPUS CONFIG_MAX_NR_CPUS
 
+#ifndef capacity_orig_of
+#define capacity_orig_of(cpu) arch_scale_cpu_capacity(cpu)
+#endif
+
+#ifndef FREQUENCY_UTIL
+enum schedutil_type {
+	FREQUENCY_UTIL,
+	ENERGY_UTIL,
+};
+#endif
+
+#if IS_ENABLED(CONFIG_SCHED_HW_PRESSURE)
+#define mtk_hw_load_avg(rq) READ_ONCE((rq)->avg_hw.load_avg)
+#else
+#define mtk_hw_load_avg(rq) 0ULL
+#endif
+
+
+
 struct task_gear_hints {
 	int gear_start;
 	int num_gear;
@@ -190,7 +209,7 @@ extern void mtk_map_util_freq(void *data, unsigned long util,
 DECLARE_PER_CPU(int, cpufreq_idle_cpu);
 DECLARE_PER_CPU(spinlock_t, cpufreq_idle_cpu_lock);
 unsigned long mtk_cpu_util(unsigned int cpu, unsigned long util_rq,
-				enum cpu_util_type type,
+				enum schedutil_type type,
 				struct task_struct *p,
 				unsigned long min_cap, unsigned long max_cap);
 int dequeue_idle_cpu(int cpu);
@@ -210,7 +229,7 @@ static inline int rt_rq_throttled(struct rt_rq *rt_rq)
 #else /* !CONFIG_RT_GROUP_SCHED */
 static inline int rt_rq_throttled(struct rt_rq *rt_rq)
 {
-	return rt_rq->rt_throttled;
+	return false;
 }
 #endif
 

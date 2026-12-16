@@ -1,3 +1,4 @@
+ccflags-y += -I$(srctree)/..  # w612: workspace-root relative includes
 # SPDX-License-Identifier: GPL-2.0
 
 ccflags-y += \

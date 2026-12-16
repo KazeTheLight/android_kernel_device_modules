@@ -1,3 +1,4 @@
+ccflags-y += -I$(srctree)/..  # w612: workspace-root relative includes
 #
 # Copyright (C) 2017 MediaTek Inc.
 #

@@ -1122,20 +1122,13 @@ static int __init mtk_scheduler_init(void)
 	if (ret)
 		return ret;
 
-	ret = register_trace_android_rvh_find_busiest_group(
-			mtk_find_busiest_group, NULL);
-	if (ret)
-		pr_info("register android_rvh_find_busiest_group failed\n");
+	/* w612: find_busiest_group/find_energy_efficient_cpu rvh hooks
+	 * removed in 6.12 ACK; stock EAS handles these paths. */
 
 	ret = register_trace_android_rvh_can_migrate_task(
 			mtk_can_migrate_task, NULL);
 	if (ret)
 		pr_info("register android_rvh_can_migrate_task failed\n");
-
-	ret = register_trace_android_rvh_find_energy_efficient_cpu(
-			mtk_find_energy_efficient_cpu, NULL);
-	if (ret)
-		pr_info("register android_rvh_find_energy_efficient_cpu failed\n");
 
 	ret = register_trace_android_rvh_cpu_overutilized(
 			mtk_cpu_overutilized, NULL);
