@@ -65,7 +65,7 @@ int vpu_pm_suspend(struct device *device)
 
 	WARN_ON(pdev == NULL);
 
-	return;
+	return vpu_suspend(pdev, PMSG_SUSPEND);
 }
 
 int vpu_pm_resume(struct device *device)

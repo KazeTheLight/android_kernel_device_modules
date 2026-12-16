@@ -108,7 +108,7 @@ static int
 mtk_ccu_deallocate_mem(struct device *dev, struct mtk_ccu_mem_handle *memHandle, bool smmu)
 {
 	if ((!dev) || (!memHandle))
-		return;
+		return -EINVAL;
 
 	if (smmu)
 		goto dealloc_with_smmu;
@@ -140,6 +140,7 @@ dealloc_with_smmu:
 dealloc_end:
 	memset(memHandle, 0, sizeof(struct mtk_ccu_mem_handle));
 
+	return 0;
 }
 
 static int

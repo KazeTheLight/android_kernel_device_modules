@@ -308,7 +308,7 @@ static int emi_icc_probe(struct platform_device *pdev)
 
 	if (!match) {
 		dev_err(dev, "invalid compatible string\n");
-		return;
+		return -ENODEV;
 	}
 
 	desc = match->data;
@@ -317,13 +317,13 @@ static int emi_icc_probe(struct platform_device *pdev)
 
 	mtk_icc = devm_kzalloc(dev, sizeof(*mtk_icc), GFP_KERNEL);
 	if (!mtk_icc)
-		return;
+		return -ENOMEM;
 
 	mtk_icc->dev = dev;
 	data = devm_kzalloc(dev, struct_size(data, nodes, num_nodes),
 			GFP_KERNEL);
 	if (!data)
-		return;
+		return -ENOMEM;
 
 	provider = &mtk_icc->provider;
 	provider->dev = pdev->dev.parent;
@@ -360,10 +360,10 @@ static int emi_icc_probe(struct platform_device *pdev)
 		goto err;
 
 	platform_set_drvdata(pdev, mtk_icc);
-	return;
+	return 0;
 err:
 	icc_nodes_remove(provider);
-	return;
+	return ret;
 }
 
 static void emi_icc_remove(struct platform_device *pdev)

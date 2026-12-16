@@ -197,7 +197,7 @@ int ccu_pm_suspend(struct device *device)
 
 	WARN_ON(pdev == NULL);
 
-	return;
+	return ccu_suspend(pdev, PMSG_SUSPEND);
 }
 
 int ccu_pm_resume(struct device *device)
