@@ -86,7 +86,8 @@ source "$(KCONFIG_EXT_PREFIX)drivers/mmc/host/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/gpu/drm/mediatek/Kconfig"
 
-source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/Kconfig"
+# w612: donor touchscreen Kconfig has invalid choice prompts under 6.12
+# source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/input/misc/Kconfig"
 
@@ -136,7 +137,8 @@ source "$(KCONFIG_EXT_PREFIX)/drivers/video/backlight/Kconfig"
 
 
 
-source "$(KCONFIG_EXT_PREFIX)mm/Kconfig"
+# w612: ACK 6.12 already provides mm/Kconfig; donor copy breaks new kconfig parser
+# source "$(KCONFIG_EXT_PREFIX)mm/Kconfig"
 
 config FACTORY_BUILD
 	bool "distiguish factory version from dev version"
