@@ -872,10 +872,9 @@ static int mt_soc_snd_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mt_soc_snd_remove(struct platform_device *pdev)
+static void mt_soc_snd_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #if IS_ENABLED(CONFIG_OF)

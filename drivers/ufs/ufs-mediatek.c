@@ -3377,7 +3377,7 @@ out:
  *
  * Always return 0
  */
-static int ufs_mtk_remove(struct platform_device *pdev)
+static void ufs_mtk_remove(struct platform_device *pdev)
 {
 	struct ufs_hba *hba = platform_get_drvdata(pdev);
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
@@ -3395,7 +3395,6 @@ static int ufs_mtk_remove(struct platform_device *pdev)
 
 	ufs_mtk_uninstall_tracepoints();
 
-	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP

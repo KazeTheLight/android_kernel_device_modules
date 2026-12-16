@@ -437,7 +437,7 @@ err:
 	return err;
 }
 
-static int led191_remove(struct platform_device *pdev)
+static void led191_remove(struct platform_device *pdev)
 {
 	struct led191_platform_data *pdata = dev_get_platdata(&pdev->dev);
 	int i;
@@ -459,7 +459,6 @@ static int led191_remove(struct platform_device *pdev)
 
 	pr_debug("Remove done.\n");
 
-	return 0;
 }
 
 #ifdef CONFIG_OF

@@ -9715,7 +9715,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_charger_remove(struct platform_device *dev)
+static void mtk_charger_remove(struct platform_device *dev)
 {
 	struct mtk_charger *info = platform_get_drvdata(dev);
 
@@ -9723,7 +9723,6 @@ static int mtk_charger_remove(struct platform_device *dev)
 		cancel_delayed_work_sync(&info->charge_monitor_work);
 	charger_partition_exit();
 
-	return 0;
 }
 
 static void mtk_charger_shutdown(struct platform_device *dev)

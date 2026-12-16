@@ -3832,9 +3832,8 @@ static int vcodec_probe(struct platform_device *dev)
 	return 0;
 }
 
-static int vcodec_remove(struct platform_device *pDev)
+static void vcodec_remove(struct platform_device *pDev)
 {
-	return 0;
 }
 
 #if IS_ENABLED(CONFIG_MTK_HIBERNATION)

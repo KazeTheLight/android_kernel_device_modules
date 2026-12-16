@@ -618,10 +618,9 @@ static int mtk_deep_buffer_dl_probe(struct platform_device *pdev)
 					  0);
 }
 
-static int mtk_deep_buffer_dl_remove(struct platform_device *pdev)
+static void mtk_deep_buffer_dl_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #if IS_ENABLED(CONFIG_OF)

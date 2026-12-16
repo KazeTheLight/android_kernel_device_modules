@@ -5403,7 +5403,7 @@ EXIT:
 /******************************************************************************
  * Called when the device is being detached from the driver
  ******************************************************************************/
-static int ISP_remove(struct platform_device *pDev)
+static void ISP_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes;*/
 	int IrqNum;
@@ -5435,7 +5435,6 @@ static int ISP_remove(struct platform_device *pDev)
 	class_destroy(pIspClass);
 	pIspClass = NULL;
 	/*  */
-	return 0;
 }
 
 static int ISP_suspend(

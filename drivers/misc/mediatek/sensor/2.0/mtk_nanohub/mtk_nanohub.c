@@ -2668,7 +2668,7 @@ exit:
 	return err;
 }
 
-static int mtk_nanohub_remove(struct platform_device *pdev)
+static void mtk_nanohub_remove(struct platform_device *pdev)
 {
 	struct mtk_nanohub_device *device = mtk_nanohub_dev;
 
@@ -2681,7 +2681,6 @@ static int mtk_nanohub_remove(struct platform_device *pdev)
 	vfree(device->wp_queue.ringbuffer);
 	hf_device_unregister(&device->hf_dev);
 	kfree(device);
-	return 0;
 }
 
 static void mtk_nanohub_shutdown(struct platform_device *pdev)

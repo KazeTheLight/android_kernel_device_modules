@@ -2408,7 +2408,7 @@ exit:
 	return err;
 }
 
-static int sensorHub_remove(struct platform_device *pdev)
+static void sensorHub_remove(struct platform_device *pdev)
 {
 	struct SCP_sensorHub_data *obj = obj_data;
 
@@ -2418,7 +2418,6 @@ static int sensorHub_remove(struct platform_device *pdev)
 #if IS_ENABLED(CONFIG_USE_PSENSOR_STK33652)
 	regulator_put(psensor_mt6370_ldo);
 #endif
-	return 0;
 }
 
 static int sensorHub_suspend(struct platform_device *pdev,

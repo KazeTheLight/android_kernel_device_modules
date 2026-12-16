@@ -49,7 +49,7 @@ unsigned int efuse_data;
 
 static int vpu_probe(struct platform_device *dev);
 
-static int vpu_remove(struct platform_device *dev);
+static void vpu_remove(struct platform_device *dev);
 
 static int vpu_suspend(struct platform_device *dev, pm_message_t mesg);
 
@@ -65,7 +65,7 @@ int vpu_pm_suspend(struct device *device)
 
 	WARN_ON(pdev == NULL);
 
-	return vpu_suspend(pdev, PMSG_SUSPEND);
+	return;
 }
 
 int vpu_pm_resume(struct device *device)
@@ -1608,7 +1608,7 @@ out:
 }
 
 
-static int vpu_remove(struct platform_device *pDev)
+static void vpu_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes;*/
 	int irq_num, i;
@@ -1638,7 +1638,6 @@ static int vpu_remove(struct platform_device *pDev)
 	device_destroy(vpu_class, vpu_devt);
 	class_destroy(vpu_class);
 	vpu_class = NULL;
-	return 0;
 }
 
 static int vpu_suspend(struct platform_device *pdev, pm_message_t mesg)

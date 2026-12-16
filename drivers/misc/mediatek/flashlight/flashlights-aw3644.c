@@ -947,7 +947,7 @@ static int aw3644_probe(struct platform_device *dev)
 	return 0;
 }
 
-static int aw3644_remove(struct platform_device *dev)
+static void aw3644_remove(struct platform_device *dev)
 {
 	pr_debug("Remove start.\n");
 
@@ -955,7 +955,6 @@ static int aw3644_remove(struct platform_device *dev)
 
 	pr_debug("Remove done.\n");
 
-	return 0;
 }
 
 #ifdef CONFIG_OF

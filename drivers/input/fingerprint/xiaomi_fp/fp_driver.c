@@ -655,7 +655,7 @@ err_power:
 	return status;
 }
 
-static int fp_remove(struct platform_device *driver_device)
+static void fp_remove(struct platform_device *driver_device)
 {
 	struct fp_device *fp_dev = &fp;
 
@@ -700,7 +700,6 @@ static int fp_remove(struct platform_device *driver_device)
 	fp_power_off(fp_dev);
 	fp_dev->driver_device = NULL;
 	FUNC_EXIT();
-	return 0;
 }
 
 static const struct of_device_id fp_of_match[] = {

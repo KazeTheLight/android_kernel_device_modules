@@ -739,7 +739,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 
 }
 
-static int mmdvfs_remove(struct platform_device *pdev)
+static void mmdvfs_remove(struct platform_device *pdev)
 {
 	u32 i;
 
@@ -749,7 +749,6 @@ static int mmdvfs_remove(struct platform_device *pdev)
 		mtk_pm_qos_remove_notifier(
 			all_freqs[i]->pm_qos_class, &all_freqs[i]->nb);
 
-	return 0;
 }
 
 static const struct of_device_id mmdvfs_of_ids[] = {

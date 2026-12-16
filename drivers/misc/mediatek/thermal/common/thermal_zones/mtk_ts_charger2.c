@@ -585,9 +585,8 @@ err_unreg:
 	return 0;
 }
 
-static int mtktscharger2_pdrv_remove(struct platform_device *pdev)
+static void mtktscharger2_pdrv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 struct platform_device mtktscharger2_device = {

@@ -4348,7 +4348,7 @@ err_alloc_mem:
 	return retval;
 }
 
-static int ovt_tcm_remove(struct platform_device *pdev)
+static void ovt_tcm_remove(struct platform_device *pdev)
 {
 	int idx;
 	struct ovt_tcm_module_handler *mod_handler;
@@ -4458,7 +4458,6 @@ static int ovt_tcm_remove(struct platform_device *pdev)
     tcm_hcd = NULL;
     g_tcm_hcd = NULL;
 
-	return 0;
 }
 
 static void ovt_tcm_shutdown(struct platform_device *pdev)
