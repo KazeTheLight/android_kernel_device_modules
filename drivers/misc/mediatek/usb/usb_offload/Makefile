@@ -6,6 +6,8 @@
 ### for adsp
 ifneq ($(CONFIG_MTK_AUDIODSP_SUPPORT), )
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/adsp/include
+# w612: 6.12 trace re-include resolves relative to srctree; sibling modules dir
+ccflags-y += -I$(srctree)/..
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/audio_ipi/include
 endif
 
