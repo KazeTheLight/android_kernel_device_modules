@@ -135,10 +135,20 @@ mgk_64_kleaf_user_modules = [
 mgk_64_module_outs = [
 ]
 
-mgk_64_common_modules = mgk_module_outs + mgk_64_module_outs
-mgk_64_common_eng_modules = mgk_module_outs + mgk_module_eng_outs + mgk_64_module_outs
-mgk_64_common_userdebug_modules = mgk_module_outs + mgk_module_userdebug_outs + mgk_64_module_outs
-mgk_64_common_user_modules = mgk_module_outs + mgk_module_user_outs + mgk_64_module_outs
+# w612: the ACK 6.12 base lists can already carry entries the donor list
+# adds again (e.g. fs/pstore/pstore_blk.ko), which makes Kleaf define the
+# same filegroup twice. Dedupe while preserving order.
+def _w612_dedupe(_lst):
+    _seen = []
+    for _item in _lst:
+        if _item not in _seen:
+            _seen.append(_item)
+    return _seen
+
+mgk_64_common_modules = _w612_dedupe(mgk_module_outs + mgk_64_module_outs)
+mgk_64_common_eng_modules = _w612_dedupe(mgk_module_outs + mgk_module_eng_outs + mgk_64_module_outs)
+mgk_64_common_userdebug_modules = _w612_dedupe(mgk_module_outs + mgk_module_userdebug_outs + mgk_64_module_outs)
+mgk_64_common_user_modules = _w612_dedupe(mgk_module_outs + mgk_module_user_outs + mgk_64_module_outs)
 
 
 mgk_64_device_modules = [
