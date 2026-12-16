@@ -4154,7 +4154,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 		/*P16 code for HQFEAT-102768 by p-zhaobeidou3 at 2025/4/16 end*/
 	}
 	if(tp_lockdown_info){
-		strlcpy(ts->lockdowninfo, tp_lockdown_info, LOCKDOWN_INFO_LENGTH);
+		strscpy(ts->lockdowninfo, tp_lockdown_info, LOCKDOWN_INFO_LENGTH);
         }
 /*P16 code for HQFEAT-89693 by xiongdejun at 2025/3/24 end*/
 /*P16 code for HQFEAT-94426 by liuyupei at 2025/5/6 start*/

@@ -329,8 +329,8 @@ static int sc2150_regmap_init(struct sc2150 *sc)
     if ((!props->name) || (!props->aliases))
         return -ENOMEM;
 
-    strlcpy((char *)props->name, name, len+1);
-    strlcpy((char *)props->aliases, name, len+1);
+    strscpy((char *)props->name, name, len+1);
+    strscpy((char *)props->aliases, name, len+1);
     props->io_log_en = 0;
 
     sc->m_dev = rt_regmap_device_register(props,
@@ -1204,7 +1204,7 @@ static int sc2150_parse_dt(struct sc2150 *sc, struct device *dev)
     if (!desc->name)
         return -ENOMEM;
 
-    strlcpy((char *)desc->name, name, len+1);
+    strscpy((char *)desc->name, name, len+1);
 
     sc->tcpc_desc = desc;
 

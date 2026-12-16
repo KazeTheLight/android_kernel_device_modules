@@ -304,7 +304,7 @@ static int sih_parse_lra_dts(struct device *dev, sih_haptic_t *sih_haptic,
 		hp_err("%s:lra name acquire failed\n", __func__);
 		return -EIO;
 	}
-	strlcpy(sih_haptic->chip_attr.lra_name, str, SIH_LRA_NAME_LEN);
+	strscpy(sih_haptic->chip_attr.lra_name, str, SIH_LRA_NAME_LEN);
 	hp_info("%s:lra_name = %s\n", __func__, sih_haptic->chip_attr.lra_name);
 
 	val = of_property_read_u32(np, "vib_f0_pre",

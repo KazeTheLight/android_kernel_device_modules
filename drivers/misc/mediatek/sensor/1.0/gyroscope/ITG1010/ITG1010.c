@@ -1015,7 +1015,7 @@ static int ITG1010_resume(struct device *dev)
 static int ITG1010_i2c_detect(struct i2c_client *client,
 			      struct i2c_board_info *info)
 {
-	strlcpy(info->type, ITG1010_DEV_NAME, sizeof(info->type));
+	strscpy(info->type, ITG1010_DEV_NAME, sizeof(info->type));
 	return 0;
 }
 

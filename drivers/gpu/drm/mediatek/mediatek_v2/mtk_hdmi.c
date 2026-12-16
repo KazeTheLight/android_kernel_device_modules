@@ -212,7 +212,7 @@ static DEVICE_ATTR_RO(name);
 static int create_switch_class(void)
 {
 	if (!switch_class_hdmi) {
-		switch_class_hdmi = class_create(THIS_MODULE, "switch");
+		switch_class_hdmi = class_create("switch");
 		if (IS_ERR(switch_class_hdmi))
 			return PTR_ERR(switch_class_hdmi);
 		atomic_set(&device_count_hdmi, 0);

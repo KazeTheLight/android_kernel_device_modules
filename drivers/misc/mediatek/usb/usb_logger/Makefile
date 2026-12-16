@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0
 
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/usb/mtu3
+# w612: 6.12 trace re-include resolves relative to srctree; sibling modules dir
+ccflags-y += -I$(srctree)/..
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/usb/usb_xhci
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/usb/usb_offload
 

@@ -1129,7 +1129,7 @@ static const struct proc_ops jpeg_fops = {
 	.proc_open = jpeg_open,
 	.proc_release = jpeg_release,
 	.proc_read = jpeg_read,
-	.proc_lseek = no_llseek,
+	.proc_lseek = noop_llseek,
 };
 
 const long jpeg_dev_get_hybrid_decoder_base_VA(int id)
