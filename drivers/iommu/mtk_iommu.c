@@ -1970,7 +1970,7 @@ static void mtk_iommu_iotlb_sync(struct iommu_domain *domain,
 				       dom->data);
 }
 
-static void mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
+static int mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
 			       size_t size)
 {
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
@@ -1979,7 +1979,7 @@ static void mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
 	if (iova > (iova + size)) {
 		pr_err("map invalid iova range : 0x%lx ~ 0x%lx\n",
 		       iova, iova + size);
-		return;
+		return 0;
 	}
 
 #if IS_ENABLED(CONFIG_MTK_IOMMU_MISC_DBG)
@@ -1998,6 +1998,7 @@ static void mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
 	}
 
 	mtk_iommu_tlb_flush_range_sync(iova, size, size, dom->data);
+	return 0;
 }
 
 static phys_addr_t mtk_iommu_iova_to_phys(struct iommu_domain *domain,
