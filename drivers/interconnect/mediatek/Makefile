@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0
 
 ccflags-y += -I$(srctree)/$(src)
+# w612: 6.12 trace re-include resolves paths relative to srctree; modules
+# live in the sibling dir of the (symlinked) kernel tree in this layout.
+ccflags-y += -I$(srctree)/..
 ccflags-y += -I$(srctree)/drivers/interconnect
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/iommu
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/mtk-interconnect
