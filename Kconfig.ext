@@ -86,8 +86,12 @@ source "$(KCONFIG_EXT_PREFIX)drivers/mmc/host/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/gpu/drm/mediatek/Kconfig"
 
-# w612: donor touchscreen Kconfig has invalid choice prompts under 6.12
-# source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/Kconfig"
+# w612: only NT38771 + xiaomi_touch Kconfigs (full touchscreen Kconfig has
+# invalid synaptics choice prompts under 6.12); needed for klee recovery touch.
+if INPUT_TOUCHSCREEN
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/NT38771/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/xiaomi_touch/Kconfig"
+endif
 
 source "$(KCONFIG_EXT_PREFIX)drivers/input/misc/Kconfig"
 
