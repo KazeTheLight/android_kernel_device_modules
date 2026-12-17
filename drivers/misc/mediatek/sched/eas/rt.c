@@ -815,9 +815,11 @@ unlock:
 out:
 	irq_log_store();
 
+#if IS_ENABLED(CONFIG_MTK_CORE_PAUSE)
 	if (trace_sched_find_lowest_rq_enabled())
 		trace_sched_find_lowest_rq(p, select_reason, *lowest_cpu,
 				&avail_lowest_mask, lowest_mask, cpu_active_mask);
+#endif
 	/*
 	 * move here so that we can see lowest_mask in trace event,
 	 * work only if lowest_cpu == -1

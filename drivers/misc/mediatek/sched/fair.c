@@ -701,28 +701,28 @@ unsigned int get_uclamp_min_ls(void)
 EXPORT_SYMBOL_GPL(get_uclamp_min_ls);
 
 /*
- * attach_task() -- attach the task detached by detach_task() to its new rq.
+ * mtk_attach_task() -- attach the task detached by detach_task() to its new rq.
  */
-static void attach_task(struct rq *rq, struct task_struct *p)
+static void mtk_attach_task(struct rq *rq, struct task_struct *p)
 {
 	lockdep_assert_rq_held(rq);
 
 	BUG_ON(task_rq(p) != rq);
 	activate_task(rq, p, ENQUEUE_NOCLOCK);
-	check_preempt_curr(rq, p, 0);
+	wakeup_preempt(rq, p, 0);
 }
 
 /*
- * attach_one_task() -- attaches the task returned from detach_one_task() to
+ * mtk_attach_one_task() -- attaches the task returned from detach_one_task() to
  * its new rq.
  */
-static void attach_one_task(struct rq *rq, struct task_struct *p)
+static void mtk_attach_one_task(struct rq *rq, struct task_struct *p)
 {
 	struct rq_flags rf;
 
 	rq_lock(rq, &rf);
 	update_rq_clock(rq);
-	attach_task(rq, p);
+	mtk_attach_task(rq, p);
 	rq_unlock(rq, &rf);
 }
 
@@ -759,14 +759,14 @@ void init_task_soft_affinity(void)
 		pr_info("register sched_fork_init hooks failed, returned %d\n", ret);
 }
 
-static inline struct task_group *css_tg(struct cgroup_subsys_state *css)
+static inline struct task_group *mtk_css_tg(struct cgroup_subsys_state *css)
 {
 	return css ? container_of(css, struct task_group, css) : NULL;
 }
 
 void _init_tg_mask(struct cgroup_subsys_state *css)
 {
-	struct task_group *tg = css_tg(css);
+	struct task_group *tg = mtk_css_tg(css);
 	struct soft_affinity_tg *sa_tg = &((struct mtk_tg *) tg->android_vendor_data1)->sa_tg;
 
 	cpumask_copy(&sa_tg->soft_cpumask, cpu_possible_mask);
@@ -817,7 +817,7 @@ struct task_group *search_tg_by_name(char *group_name)
 	rcu_read_unlock();
 
 	if (ret)
-		return css_tg(css);
+		return mtk_css_tg(css);
 
 	return &root_task_group;
 }
@@ -856,7 +856,7 @@ struct task_group *search_tg_by_cpuctl_id(unsigned int cpuctl_id)
 	rcu_read_unlock();
 
 	if (ret)
-		return css_tg(css);
+		return mtk_css_tg(css);
 
 	return &root_task_group;
 }
@@ -2630,7 +2630,7 @@ out_unlock:
 	rq_unlock(busiest_rq, &rf);
 
 	if (deactivated)
-		attach_one_task(target_rq, target_task);
+		mtk_attach_one_task(target_rq, target_task);
 
 	raw_spin_unlock(&target_task->pi_lock);
 	put_task_struct(target_task);
@@ -2730,7 +2730,7 @@ void try_to_pull_VVIP(int this_cpu, bool *had_pull_vvip, struct rq_flags *src_rf
 
 				if (trace_sched_force_migrate_enabled())
 					trace_sched_force_migrate(p, this_cpu, MIGR_IDLE_PULL_VIP_RUNNABLE);
-				attach_one_task(this_rq, p);
+				mtk_attach_one_task(this_rq, p);
 				*had_pull_vvip = true;
 				goto unlock;
 			}
@@ -2857,7 +2857,7 @@ void mtk_sched_newidle_balance(void *data, struct rq *this_rq, struct rq_flags *
 		if (p) {
 			if (trace_sched_force_migrate_enabled())
 				trace_sched_force_migrate(p, this_cpu, MIGR_IDLE_BALANCE);
-			attach_one_task(this_rq, p);
+			mtk_attach_one_task(this_rq, p);
 			break;
 		}
 	}

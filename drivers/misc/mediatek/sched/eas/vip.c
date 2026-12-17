@@ -1115,8 +1115,7 @@ static void account_vip_runtime(struct rq *rq, struct task_struct *curr)
 
 void vip_check_preempt_wakeup(void *unused, struct rq *rq, struct task_struct *p,
 				bool *preempt, bool *nopreempt, int wake_flags,
-				struct sched_entity *se, struct sched_entity *pse,
-				int next_buddy_marked)
+				struct sched_entity *se, struct sched_entity *pse)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu_of(rq));
 	struct vip_task_struct *vts_p = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
@@ -1220,7 +1219,6 @@ void vip_scheduler_tick(void *unused, struct rq *rq)
 
 extern void set_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *se);
 void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct **p,
-				struct sched_entity **se, bool *repick, bool simple,
 				struct task_struct *prev)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu_of(rq));
@@ -1230,10 +1228,13 @@ void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct 
 // MIUI ADD: Performance_Kscene
 #if IS_ENABLED(CONFIG_MI_KSCENE)
 	if (NULL != kscene_pick_next_task_fair_hook_func) {
-		kscene_pick_next_task_fair_hook_func(unused, rq, p, se, repick, simple, prev);
-		if (*repick) {
+		struct sched_entity *se = *p ? &(*p)->se : NULL;
+		bool repick = false;
+
+		kscene_pick_next_task_fair_hook_func(unused, rq, p, &se, &repick, true, prev);
+		if (repick) {
 			return;
-        }
+		}
 	}
 #endif
 // END Performance_Kscene
@@ -1252,17 +1253,11 @@ void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct 
 	vip = vts_to_ts(vts);
 
 	*p = vip;
-	*se = &vip->se;
-	*repick = true;
-
-	if (simple) {
-		for_each_sched_entity((*se))
-			set_next_entity(cfs_rq_of(*se), *se);
-	}
 }
 
 __no_kcsan
-void vip_dequeue_task(void *unused, struct rq *rq, struct task_struct *p, int flags)
+void vip_dequeue_task(void *unused, struct rq *rq, struct task_struct *p, int flags,
+		      bool *dequeue_task_result)
 {
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 	
@@ -1393,7 +1388,7 @@ void vip_push_runnable(struct rq *src_rq)
 	update_rq_clock(dst_rq);
 	lockdep_assert_rq_held(dst_rq);
 	activate_task(dst_rq, task_to_pushed, ENQUEUE_NOCLOCK);
-	check_preempt_curr(dst_rq, task_to_pushed, 0);
+	wakeup_preempt(dst_rq, task_to_pushed, 0);
 
 	trace_sched_force_migrate(task_to_pushed, new_cpu, MIGR_SWITCH_PUSH_VIP);
 
@@ -1433,7 +1428,7 @@ void register_vip_hooks(void)
 	if (ret)
 		pr_info("register cpu_cgroup_online hooks failed, returned %d\n", ret);
 
-	ret = register_trace_android_rvh_check_preempt_wakeup(vip_check_preempt_wakeup, NULL);
+	ret = register_trace_android_rvh_check_preempt_wakeup_fair(vip_check_preempt_wakeup, NULL);
 	if (ret)
 		pr_info("register check_preempt_wakeup hooks failed, returned %d\n", ret);
 
