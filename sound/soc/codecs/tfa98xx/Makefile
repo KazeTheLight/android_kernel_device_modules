@@ -31,7 +31,7 @@ ifneq ($(KERNELRELEASE),)
 
 # add version number derived from Git
 ifeq ($(KDIR),)
-PLMA_TFA_AUDIO_DRV_DIR=$(realpath -f $(srctree)/$(src))
+PLMA_TFA_AUDIO_DRV_DIR=$(realpath -f $(src))
 else
 PLMA_TFA_AUDIO_DRV_DIR=$(realpath -f $(src))
 endif

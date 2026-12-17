@@ -81,22 +81,22 @@ endif # !CONFIG_MTK_GMO_RAM_OPTIMIZE
 obj-$(CONFIG_MTK_MDP_DUMMY) += mdp_drv_dummy.o
 ifeq ($(CONFIG_MTK_MDP), y)
 else
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6886.c),)
+ifneq ($(wildcard $(src)/mdp_mt6886.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6886.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6897.c),)
+ifneq ($(wildcard $(src)/mdp_mt6897.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6897.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6983.c),)
+ifneq ($(wildcard $(src)/mdp_mt6983.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6983.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6985.c),)
+ifneq ($(wildcard $(src)/mdp_mt6985.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6985.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6989.c),)
+ifneq ($(wildcard $(src)/mdp_mt6989.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6989.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6771.c),)
+ifneq ($(wildcard $(src)/mdp_mt6771.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6771.o
 endif
 endif

@@ -6,8 +6,8 @@ LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 
 subdir-ccflags-y += -Werror \
 		-Wno-macro-redefined \
-		-I$(srctree)/$(src)/include \
-		-I$(srctree)/$(src)/include/uapi \
+		-I$(src)/include \
+		-I$(src)/include/uapi \
 
 obj-y += drivers/memory/
 

@@ -12,5 +12,5 @@
 #
 
 
-ifneq ($(wildcard $(srctree)/$(src)/smap-mt6991.c),)
+ifneq ($(wildcard $(src)/smap-mt6991.c),)
 endif

@@ -4,7 +4,7 @@
 #
 
 # tell define_trace.h where to find the xhci trace header
-CFLAGS_xhci-trace.o := -I$(srctree)/$(src)
+CFLAGS_xhci-trace.o := -I$(src)
 
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/usb/usb_offload
 # w612: 6.12 trace re-include resolves relative to srctree; sibling modules dir
