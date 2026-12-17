@@ -346,7 +346,12 @@ static int __init mtk_gpt_init(struct device_node *node)
 			      node->name, timer_of_rate(&to), 300, 32,
 			      clocksource_mmio_readl_up);
 	gpt_sched_reg = timer_of_base(&to) + GPT_CNT_REG(TIMER_CLK_SRC);
+#ifndef MODULE
 	sched_clock_register(mtk_gpt_read_sched_clock, 32, timer_of_rate(&to));
+#else
+	/* ACK 6.12 does not export sched_clock_register(); arch timer backs sched_clock */
+	(void)mtk_gpt_read_sched_clock;
+#endif
 
 	/* Configure clock event */
 	mtk_gpt_setup(&to, TIMER_CLK_EVT, GPT_CTRL_OP_ONESHOT);

@@ -9,6 +9,7 @@
 #include <linux/cpu.h>
 #include <linux/of.h>
 #include <linux/of_device.h>
+#include <linux/platform_device.h>
 #include <linux/thermal.h>
 #include <core_ctl.h>
 
@@ -22,7 +23,14 @@ struct cpu_isolate_cooling_device {
 	unsigned int cur_state;
 };
 
+#if IS_ENABLED(CONFIG_MTK_CORE_CTL)
 extern int core_ctl_force_pause_cpu(unsigned int cpu, bool is_pause);
+#else
+static inline int core_ctl_force_pause_cpu(unsigned int cpu, bool is_pause)
+{
+	return 0;
+}
+#endif
 
 static struct cpu_isolate_cooling_device cpu_isolate_devs[MAX_CPUS];
 
