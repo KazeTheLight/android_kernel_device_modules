@@ -23,8 +23,19 @@ extern void set_task_priority_based_vip_and_throttle(int pid, int prio, unsigned
 extern void unset_task_priority_based_vip(int pid);
 extern int vip_loom_select_cfg_apply(int val, int caller_id);
 extern int vip_loom_flt_cfg_apply(int val, int caller_id);
+#if IS_ENABLED(CONFIG_MTK_CORE_CTL)
 extern int loom_cpu_dedicated(unsigned int enable);
 extern int loom_ctask_cpu_dedicated(int pid, int aff_cpu);
+#else
+static inline int loom_cpu_dedicated(unsigned int enable)
+{
+	return 0;
+}
+static inline int loom_ctask_cpu_dedicated(int pid, int aff_cpu)
+{
+	return 0;
+}
+#endif
 extern int fpsgo_other2fstb_get_fps(int pid, unsigned long long bufID,
 	int *qfps_arr, int *qfps_num, int max_qfps_num,
 	int *tfps_arr, int *tfps_num, int max_tfps_num,

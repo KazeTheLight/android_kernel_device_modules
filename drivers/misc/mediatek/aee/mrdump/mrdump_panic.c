@@ -69,7 +69,11 @@ static void aee_exception_reboot(int reboot_reason)
 #if defined(CONFIG_RANDOMIZE_BASE) && defined(CONFIG_ARM64)
 static inline void show_kaslr(void)
 {
+#ifdef MODULE
+	u64 const kaslr_off = 0; /* ACK 6.12 does not export _text */
+#else
 	u64 const kaslr_off = kaslr_offset();
+#endif
 
 	pr_notice("Kernel Offset: 0x%llx from 0x%lx\n",
 			kaslr_off, KIMAGE_VADDR);

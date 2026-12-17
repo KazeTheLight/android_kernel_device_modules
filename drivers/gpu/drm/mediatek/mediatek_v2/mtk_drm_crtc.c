@@ -179,7 +179,7 @@ static unsigned int cmdq_client_num;
 struct timespec64 atomic_flush_tval;
 struct timespec64 rdma_sof_tval;
 #if !IS_ENABLED(CONFIG_MTK_PMQOS)
-static void mmqos_hrt_dump(void);
+extern void mmqos_hrt_dump(void);
 #endif
 
 bool hdr_en;

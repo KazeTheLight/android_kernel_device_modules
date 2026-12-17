@@ -147,17 +147,21 @@ EXPORT_SYMBOL(ccmni_set_init_rps);
 
 void set_ccmni_rps(unsigned long value)
 {
-	int i = 0;
-
 	if (ccmni_ctl_blk == NULL) {
 		pr_info("%s: invalid ctlb\n", __func__);
 		return;
 	}
 
-	for (i = 0; i < CCMNI_INTERFACE_NUM; i++) {
-		if (ccmni_ctl_blk->ccmni_inst[i])
-			set_rps_map(ccmni_ctl_blk->ccmni_inst[i]->dev->_rx, value);
+#if IS_ENABLED(CONFIG_MTK_NET_RPS)
+	{
+		int i;
+
+		for (i = 0; i < CCMNI_INTERFACE_NUM; i++) {
+			if (ccmni_ctl_blk->ccmni_inst[i])
+				set_rps_map(ccmni_ctl_blk->ccmni_inst[i]->dev->_rx, value);
+		}
 	}
+#endif
 }
 EXPORT_SYMBOL(set_ccmni_rps);
 
@@ -539,10 +543,12 @@ static int ccmni_open(struct net_device *dev)
 		usage_cnt = atomic_read(&ccmni->usage);
 		atomic_set(&ccmni_tmp->usage, usage_cnt);
 	}
+#if IS_ENABLED(CONFIG_MTK_NET_RPS)
 	if (g_init_rps_value)
 		set_rps_map(dev->_rx, g_init_rps_value);
 	else
 		set_rps_map(dev->_rx, 0x0F);
+#endif
 	queue_delayed_work(ccmni->worker,
 				&ccmni->pkt_queue_work,
 				msecs_to_jiffies(500));

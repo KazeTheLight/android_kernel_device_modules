@@ -70,7 +70,12 @@ static long wv_ioctl(struct file *filep, unsigned int cmd, unsigned long arg)
 			goto err_quit;
 		}
 		// get secure handle
+#if IS_ENABLED(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM)
 		sec_handle = dmabuf_to_secure_handle(dmabuf);
+#else
+		/* secure memory subsystem deferred for milestone 1 */
+		sec_handle = 0;
+#endif
 		if (!sec_handle) {
 			WV_LOG(0, "get secure handle failed\n");
 			ret = -EFAULT;
