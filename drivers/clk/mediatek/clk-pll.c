@@ -1389,6 +1389,5 @@ void mtk_clk_register_plls(struct device_node *node,
 
 	is_registered = true;
 }
-EXPORT_SYMBOL_GPL(mtk_clk_register_plls);
 
 MODULE_LICENSE("GPL");
