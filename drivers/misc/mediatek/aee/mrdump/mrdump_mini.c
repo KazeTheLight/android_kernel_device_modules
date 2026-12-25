@@ -249,11 +249,12 @@ void init_ko_addr_list_late(void)
 	if (!ko_info_list)
 		return;
 
-	if (!p_modules) {
+	if (!p_modules || !READ_ONCE(p_modules->next)) {
 		pr_info("%s failed", __func__);
 		return;
 	}
 
+	rcu_read_lock();
 	list_for_each_entry_rcu(mod, p_modules, list) {
 		if (mod->state == MODULE_STATE_UNFORMED)
 			continue;
@@ -265,6 +266,7 @@ void init_ko_addr_list_late(void)
 		}
 		load_ko_addr_list(mod);
 	}
+	rcu_read_unlock();
 }
 #endif
 

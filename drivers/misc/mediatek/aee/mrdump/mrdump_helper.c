@@ -154,7 +154,20 @@ static unsigned int mrdump_checking_names(unsigned int off,
 	data = mrdump_kn + off;
 	len = *data;
 	data++;
-	off += len + 1;
+	off++;
+
+	/*
+	 * Linux 6.2+/6.18 encodes compressed symbol lengths >= 128 bytes
+	 * (such as mangled Rust symbols) using 2-byte ULEB128; match
+	 * kernel/kallsyms.c:kallsyms_expand_symbol() so indices stay synced.
+	 */
+	if ((len & 0x80) != 0) {
+		len = (len & 0x7F) | (*data << 7);
+		data++;
+		off++;
+	}
+
+	off += len;
 
 	while (len) {
 		tptr = mrdump_ktt + *(mrdump_kti + *data);
