@@ -839,6 +839,15 @@ def get_overlay_modules_list():
         mgk_64_device_modules.remove("drivers/misc/mediatek/wlcdrv/wlcdrv.ko")
         mgk_64_device_modules.remove("drivers/power/supply/k6985v1_64_alpha/bq2579x.ko")
         mgk_64_device_modules.remove("drivers/power/supply/k6985v1_64_alpha/bq28z610.ko")
+        # These mostly wrap MediaTek objects prebuilt for an older kernel, which
+        # lack kCFI hashes usable by a 6.18 kernel built with CONFIG_RUST=y.
+        mgk_64_kleaf_modules.remove("//vendor/mediatek/kernel_modules/sched_cus:sched_cus")
+        mgk_64_kleaf_modules.remove("//vendor/mediatek/kernel_modules/task_turbo_cus:task_turbo_cus")
+        mgk_64_kleaf_modules.remove("//vendor/mediatek/kernel_modules/fpsgo_cus:fpsgo_cus")
+        mgk_64_kleaf_modules.remove("//vendor/mediatek/kernel_modules/game_cus:game_cus")
+        # Disabled in klee.config.
+        mgk_64_device_modules.remove("drivers/misc/mediatek/mkp/mkp.ko")
+        mgk_64_device_modules.remove("drivers/misc/mediatek/pgboost/pgboost.ko")
 
     if "auto.config" in DEFCONFIG_OVERLAYS:
         mgk_64_platform_device_modules.update({"drivers/clk/mediatek/clk-mt6991-ivi.ko":"mt6991"})
