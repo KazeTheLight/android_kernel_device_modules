@@ -759,7 +759,7 @@ struct mtk_blocktag *mtk_btag_alloc(const char *name,
 		kfree(btag);
 		return ERR_PTR(-ENOMEM);
 	}
-	strncpy(btag->name, name, BTAG_NAME_LEN - 1);
+	strscpy_pad(btag->name, name, BTAG_NAME_LEN);
 	btag->storage_type = storage_type;
 
 	/* context */

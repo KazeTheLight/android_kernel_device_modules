@@ -971,27 +971,25 @@ struct tracepoints_table {
 	unsigned int vend;
 };
 
-static void ufs_mtk_trace_vh_send_command(void *data, struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
+static void ufs_mtk_trace_vh_send_command(void *data, struct ufs_hba *hba, struct scsi_cmnd *cmd)
 {
-	if (!lrbp->cmd)
+	if (!ufshcd_is_scsi_cmd(cmd))
 		return;
 
-	ufs_mtk_btag_send_command(hba, lrbp);
+	ufs_mtk_btag_send_command(hba, cmd);
 
 }
 
-static void ufs_mtk_trace_vh_compl_command(void *data, struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
+static void ufs_mtk_trace_vh_compl_command(void *data, struct ufs_hba *hba, struct scsi_cmnd *cmd)
 {
-	struct scsi_cmnd *cmd = lrbp->cmd;
-
-	if (!cmd)
+	if (!ufshcd_is_scsi_cmd(cmd))
 		return;
 
-#if IS_ENABLED(CONFIG_RPMB)
-	ufs_rpmb_vh_compl_command(hba, lrbp);
+#if IS_ENABLED(CONFIG_MTK_RPMB)
+	ufs_rpmb_vh_compl_command(hba, cmd);
 #endif
 
-	ufs_mtk_btag_compl_command(hba, lrbp);
+	ufs_mtk_btag_compl_command(hba, cmd);
 
 }
 
@@ -2303,13 +2301,13 @@ void ufs_mtk_dynamic_clock_scaling(struct ufs_hba *hba, int mode)
 		if (!is_forced) {
 			if (scale_allow) {
 				hba->caps &= ~UFSHCD_CAP_CLK_SCALING;
-				spin_lock_irqsave(hba->host->host_lock, flags);
+				spin_lock_irqsave(ufs_mtk_host_lock(hba), flags);
 				if (!hba->clk_scaling.is_suspended) {
 					scale_suspend = true;
 					hba->clk_scaling.is_suspended = true;
 					hba->clk_scaling.window_start_t = 0;
 				}
-				spin_unlock_irqrestore(hba->host->host_lock, flags);
+				spin_unlock_irqrestore(ufs_mtk_host_lock(hba), flags);
 
 				if (scale_suspend)
 					devfreq_suspend_device(hba->devfreq);
@@ -3237,11 +3235,6 @@ void _ufs_mtk_dbg_dump(struct ufs_hba *hba, u32 latest_cnt)
 	ufs_mtk_dbg_dump(latest_cnt);
 }
 #endif
-
-static int ufs_mtk_get_hba_nortt(struct ufs_hba *hba)
-{
-	return MTK_MAX_NUM_RTT;
-}
 
 /*
  * struct ufs_hba_mtk_vops - UFS MTK specific variant operations

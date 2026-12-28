@@ -51,6 +51,7 @@
 #undef TRACE_INCLUDE_PATH
 #undef TRACE_INCLUDE_FILE
 #include <trace/hooks/ufshcd.h>
+#include <trace/hooks/ufshcd_mi.h>
 
 #ifdef CONFIG_SCSI_UFS_XIAOMI_FFU
 #include "../feature/ffu/ufsffu.h"
@@ -2410,7 +2411,7 @@ void ufshcd_send_command(struct ufs_hba *hba, unsigned int task_tag,
 	lrbp->issue_time_stamp_local_clock = local_clock();
 	lrbp->compl_time_stamp = ktime_set(0, 0);
 	lrbp->compl_time_stamp_local_clock = 0;
-	trace_android_vh_ufs_send_command(hba, lrbp);
+	trace_android_vh_ufs_send_command(hba, lrbp->cmd);
 	ufshcd_add_command_trace(hba, task_tag, UFS_CMD_SEND);
 	if (lrbp->cmd)
 		ufshcd_clk_scaling_start_busy(hba);
@@ -2760,7 +2761,7 @@ static int ufshcd_map_sg(struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
 	ufshcd_sgl_to_prdt(hba, lrbp, sg_segments, scsi_sglist(cmd));
 
 	err = 0;
-	trace_android_vh_ufs_fill_prdt(hba, lrbp, sg_segments, &err);
+	trace_android_vh_ufs_fill_prdt(hba, cmd, sg_segments, &err);
 	return err;
 }
 
@@ -3080,7 +3081,7 @@ static void ufshcd_init_lrb(struct ufs_hba *hba, struct ufshcd_lrb *lrb, int i)
  *
  * Return: 0 for success, non-zero in case of failure.
  */
-static int ufshcd_queuecommand(struct Scsi_Host *host, struct scsi_cmnd *cmd)
+static enum scsi_qc_status ufshcd_queuecommand(struct Scsi_Host *host, struct scsi_cmnd *cmd)
 {
 	struct ufs_hba *hba = shost_priv(host);
 	int tag = scsi_cmd_to_rq(cmd)->tag;
@@ -3145,8 +3146,7 @@ static int ufshcd_queuecommand(struct Scsi_Host *host, struct scsi_cmnd *cmd)
 
 	ufshcd_prepare_lrbp_crypto(scsi_cmd_to_rq(cmd), lrbp);
 
-	trace_android_vh_ufs_prepare_command(hba, scsi_cmd_to_rq(cmd), lrbp,
-					     &err);
+	trace_android_vh_ufs_prepare_command(hba, cmd, &err);
 	if (err) {
 		lrbp->cmd = NULL;
 		ufshcd_release(hba);
@@ -5826,7 +5826,7 @@ void ufshcd_compl_one_cqe(struct ufs_hba *hba, int task_tag,
 	cmd = lrbp->cmd;
 	if (cmd) {
 		bool done = false;
-		trace_android_vh_ufs_compl_command(hba, lrbp);
+		trace_android_vh_ufs_compl_command(hba, lrbp->cmd);
 		trace_android_vh_ufs_compl_rsp_check_done(hba, lrbp, &done);
 		if (done)
 			return;
@@ -5840,7 +5840,7 @@ void ufshcd_compl_one_cqe(struct ufs_hba *hba, int task_tag,
 		scsi_done(cmd);
 	} else if (lrbp->command_type == UTP_CMD_TYPE_DEV_MANAGE ||
 		   lrbp->command_type == UTP_CMD_TYPE_UFS_STORAGE) {
-		trace_android_vh_ufs_compl_command(hba, lrbp);
+		trace_android_vh_ufs_compl_command(hba, lrbp->cmd);
 		if (cqe) {
 			ocs = le32_to_cpu(cqe->status) & MASK_OCS;
 			lrbp->utr_descriptor_ptr->header.ocs = ocs;
@@ -11314,11 +11314,7 @@ static void ufshcd_check_header_layout(void)
  */
 static struct scsi_driver ufs_dev_wlun_template = {
 	.gendrv = {
-		/*
-		 * The kernel's own UFS core has registered "ufs_device_wlun". Its
-		 * struct ufs_hba differs from the one of this core.
-		 */
-		.name = "ufs_device_wlun_mi",
+		.name = "ufs_device_wlun",
 		.owner = THIS_MODULE,
 		.probe = ufshcd_wl_probe,
 		.remove = ufshcd_wl_remove,
@@ -11359,27 +11355,31 @@ MODULE_DESCRIPTION("Generic UFS host controller driver Core");
 MODULE_SOFTDEP("pre: governor_simpleondemand");
 #endif
 
-static bool ufs_wlun_registered;
-
 void xm_scsi_register(struct ufs_hba *hba)
 {
+	struct device_driver *drv = &ufs_dev_wlun_template.gendrv;
+	struct Scsi_Host *shost = hba->host;
 	int ret;
-
+	drv->bus = shost->shost_gendev.bus;
 	ufshcd_check_header_layout();
 
 	ufs_debugfs_init();
 
-	ret = scsi_register_driver(&ufs_dev_wlun_template.gendrv);
-	if (ret)
+	pr_info("miufshcd_core_init xiaomi");
+	ret = driver_register(drv);
+
+	if (ret != 0 && ret != -EBUSY) {
 		pr_err("ufs wlun pm driver_register failed with error code: %d\n", ret);
-	ufs_wlun_registered = !ret;
+	}
+
+	return;
 }
 
 void xm_scsi_unregister(void)
 {
 	ufs_debugfs_exit();
-	if (ufs_wlun_registered)
-		scsi_unregister_driver(&ufs_dev_wlun_template.gendrv);
-	ufs_wlun_registered = false;
+	driver_unregister(&ufs_dev_wlun_template.gendrv);
+	pr_info("miufshcd_core_exit xiaomi");
+	return;
 }
 MODULE_LICENSE("GPL");
