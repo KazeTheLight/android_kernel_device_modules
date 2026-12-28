@@ -171,6 +171,12 @@ struct provider_clk *get_all_provider_clks(bool is_internal)
 		if (clkdbg_pvd_clks[0].ck != NULL)
 			return clkdbg_pvd_clks;
 
+		if (in_interrupt() || irqs_disabled()) {
+			pr_notice_once("[clkchk] %s: called from atomic context, returning empty array\n",
+				       __func__);
+			return clkdbg_pvd_clks;
+		}
+
 		temp_clks = &clkdbg_pvd_clks[0];
 	}
 
