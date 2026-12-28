@@ -2,7 +2,6 @@
 /*
  * Copyright (c) 2021 MediaTek Inc.
  */
-#include <asm/android_task.h>
 #include <linux/init.h>
 #include <linux/module.h>
 #include <linux/sched.h>
@@ -297,7 +296,7 @@ void mtk_setscheduler_uclamp(void *data, struct task_struct *tsk,
 		task_cpu(tsk), task_on_rq_queued(tsk), clamp_id, value);
 }
 
-static void mtk_sched_pelt_multiplier(void *data, unsigned int old_pelt,
+static void __maybe_unused mtk_sched_pelt_multiplier(void *data, unsigned int old_pelt,
 				      unsigned int new_pelt, int *ret)
 {
 	int pelt_weight __maybe_unused = 0, pelt_sum __maybe_unused = 0;
@@ -1191,10 +1190,6 @@ static int __init mtk_scheduler_init(void)
 
 #endif
 
-	ret = register_trace_android_rvh_cpu_util_cfs_boost(mtk_cpu_util_cfs_boost_hook, NULL);
-	if (ret)
-		pr_info("register mtk_cpu_util_cfs_boost_hook hooks failed, returned %d\n", ret);
-
 	ret = register_trace_android_vh_scheduler_tick(hook_scheduler_tick, NULL);
 	if (ret)
 		pr_info("scheduler: register scheduler_tick hooks failed, returned %d\n", ret);
@@ -1221,13 +1216,6 @@ static int __init mtk_scheduler_init(void)
 	if (ret)
 		pr_info("register find_lowest_rq hooks failed, returned %d\n", ret);
 
-	ret = register_trace_android_vh_sched_pelt_multiplier(mtk_sched_pelt_multiplier, NULL);
-	if (ret)
-		pr_info("register mtk_sched_pelt_multiplier hooks failed, returned %d\n", ret);
-
-	ret = register_trace_android_vh_dump_throttled_rt_tasks(throttled_rt_tasks_debug, NULL);
-	if (ret)
-		pr_info("register dump_throttled_rt_tasks hooks failed, returned %d\n", ret);
 
 	ret = register_trace_android_rvh_post_init_entity_util_avg(
 		mtk_post_init_entity_util_avg, NULL);

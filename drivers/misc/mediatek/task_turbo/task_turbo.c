@@ -26,7 +26,6 @@
 
 #include <trace/hooks/vendor_hooks.h>
 #include <trace/hooks/sched.h>
-#include "binder_inherit.h"
 #include <trace/hooks/rwsem.h>
 #include <trace/hooks/futex.h>
 #include <trace/hooks/dtask.h>
@@ -139,11 +138,9 @@ static struct cgroup_subsys_state *top_app_css;
 static bool is_turbo_task(struct task_struct *p);
 static void tt_set_load_weight(struct task_struct *p, bool update_load);
 static void rwsem_stop_turbo_inherit(struct rw_semaphore *sem);
-static void rwsem_list_add(struct task_struct *task, struct list_head *entry,
-				struct list_head *head);
-static bool binder_start_turbo_inherit(struct task_struct *from,
+static bool __maybe_unused binder_start_turbo_inherit(struct task_struct *from,
 					struct task_struct *to);
-static void binder_stop_turbo_inherit(struct task_struct *p);
+static void __maybe_unused binder_stop_turbo_inherit(struct task_struct *p);
 void (*binder_start_vip_inherit_hook)(int to_pid, int inherited_vip_prio) = NULL;
 EXPORT_SYMBOL(binder_start_vip_inherit_hook);
 void (*binder_stop_vip_inherit_hook)(int pid, int inherited_vip_prio) = NULL;
@@ -827,7 +824,6 @@ static void update_cpu_loading(void)
 	avg_cpu_loading /= max_cpus;
 	mutex_unlock(&cpu_loading_lock);
 }
-#endif
 
 #if IS_ENABLED(CONFIG_ARM64)
 unsigned long cpu_cap_ceiling(int cpu)
@@ -839,6 +835,7 @@ unsigned long cpu_cap_ceiling(int cpu)
 	return clamp_t(unsigned long, cap_ceiling,
 		READ_ONCE(per_cpu(min_freq_scale, cpu)), READ_ONCE(per_cpu(max_freq_scale, cpu)));
 }
+#endif
 
 unsigned long get_tgid_util(int tgid)
 {
@@ -1364,38 +1361,37 @@ static void probe_android_vh_binder_restore_priority(void *ignore,
 		binder_stop_vip_inherit(cur);
 }
 
+#endif
+
 static void probe_android_vh_alter_futex_plist_add(void *ignore, struct plist_node *q_list,
 						struct plist_head *hb_chain, bool *already_on_hb)
 {
-	struct futex_q *this, *next;
-	struct plist_node *current_node = q_list;
-	struct plist_node *this_node;
+	struct futex_q *q = container_of(q_list, struct futex_q, list);
+	struct futex_q *pos;
 	int prev_pid = 0;
-	bool prev_turbo = 1;
-	bool this_turbo;
-	
-	if (!sub_feat_enable(SUB_FEAT_LOCK) ||
-	    !is_turbo_task(current)) {
-		*already_on_hb = false;
-		return;
-	}
 
-	plist_for_each_entry_safe(this, next, hb_chain, list) {
-		this_turbo = is_turbo_task(this->task);
-		if ((!this->pi_state || !this->rt_waiter) && !this_turbo) {
-			this_node = &this->list;
-			trace_turbo_futex_plist_add(prev_pid, prev_turbo,
-					this->task->pid, this_turbo);
-			list_add(&current_node->node_list,
-				 this_node->node_list.prev);
+	/* The bucket lock protects both the FIFO and priority lists. */
+	if (*already_on_hb || !sub_feat_enable(SUB_FEAT_LOCK) ||
+	    q_list->prio != MAX_RT_PRIO || q->pi_state || q->rt_waiter ||
+	    q->task != current || !is_turbo_task(current))
+		return;
+
+	plist_for_each_entry(pos, hb_chain, list) {
+		if (pos->list.prio != q_list->prio)
+			continue;
+		if (!pos->task || pos->pi_state || pos->rt_waiter)
+			return;
+		if (!is_turbo_task(pos->task)) {
+			trace_turbo_futex_plist_add(prev_pid, true, pos->task->pid, false);
+			/* Transfer the representative of this priority, if any. */
+			if (!list_empty(&pos->list.prio_list))
+				list_replace_init(&pos->list.prio_list, &q_list->prio_list);
+			list_add_tail(&q_list->node_list, &pos->list.node_list);
 			*already_on_hb = true;
 			return;
 		}
-		prev_pid = this->task->pid;
-		prev_turbo = this_turbo;
+		prev_pid = pos->task->pid;
 	}
-
-	*already_on_hb = false;
 }
 
 static void probe_android_rvh_select_task_rq_fair(void *ignore, struct task_struct *p,
@@ -1726,14 +1722,12 @@ static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 		return;
 
 	spin_lock_irqsave(&RWSEM_SPIN_LOCK, flags);
-	owner = tt_rwsem_owner(sem);
+	owner = get_rwsem_writer(sem);
 	should_inherit = should_set_inherit_turbo(current);
 	if (should_inherit) {
 		inherited_owner = get_inherit_task(sem);
 		turbo_data = get_task_turbo_t(current);
-		if (owner && !tt_is_rwsem_reader_owned(sem) &&
-		    !is_turbo_task(owner) &&
-		    !inherited_owner) {
+		if (owner && !is_turbo_task(owner) && !inherited_owner) {
 			for (i = 0; i < INHERITED_RWSEM_COUNT; i++)
 				if (!inherited_rwsem_owners[i]) {
 					found = true;
@@ -1743,8 +1737,8 @@ static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 				goto out_unlock;
 			need_boost = atomic_read(
 				&get_task_turbo_t(owner)->inherit_types) == 0;
+			/* Transfer the writer reference to the semaphore. */
 			inherited_rwsem_owners[i] = owner;
-			get_task_struct(owner);
 			start_turbo_inherit(owner,
 					    RWSEM_INHERIT,
 					    turbo_data->inherit_cnt);
@@ -1754,10 +1748,13 @@ static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 				rwsem_tuning_apply_pending[i] = true;
 				irq_work_queue(&tt_rwsem_tuning_irq);
 			}
+			owner = NULL;
 		}
 	}
 out_unlock:
 	spin_unlock_irqrestore(&RWSEM_SPIN_LOCK, flags);
+	if (owner)
+		put_task_struct(owner);
 }
 
 static bool start_turbo_inherit(struct task_struct *task,
@@ -1900,7 +1897,7 @@ static inline void sub_inherit_types(struct task_struct *task, int type)
 	atomic_sub(type_number(type), &turbo_data->inherit_types);
 }
 
-static bool binder_start_turbo_inherit(struct task_struct *from,
+static bool __maybe_unused binder_start_turbo_inherit(struct task_struct *from,
 					struct task_struct *to)
 {
 	bool ret = false;
@@ -1933,7 +1930,7 @@ done:
 	return ret;
 }
 
-static void binder_stop_turbo_inherit(struct task_struct *p)
+static void __maybe_unused binder_stop_turbo_inherit(struct task_struct *p)
 {
 	if (is_inherit_turbo(p, BINDER_INHERIT)) {
 		if (stop_turbo_inherit(p, BINDER_INHERIT))
