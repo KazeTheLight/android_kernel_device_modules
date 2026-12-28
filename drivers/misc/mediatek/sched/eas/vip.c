@@ -1357,6 +1357,10 @@ void vip_push_runnable(struct rq *src_rq)
 	struct vip_task_struct *vts;
 	struct rq *dst_rq;
 
+	per_cpu(runnable_vip, src_rq->cpu) = NULL;
+	if (unlikely(!task_to_pushed))
+		return;
+
 	if (in_interrupt())
 		goto put_task;
 
@@ -1412,6 +1416,8 @@ put_task:
 DEFINE_PER_CPU(struct balance_callback, vip_push_head);
 void vip_sched_switch(struct task_struct *prev, struct task_struct *next, struct rq *rq)
 {
+	struct balance_callback *head = &per_cpu(vip_push_head, rq->cpu);
+
 	if (in_interrupt())
 		return;
 
@@ -1424,10 +1430,19 @@ void vip_sched_switch(struct task_struct *prev, struct task_struct *next, struct
 	if (next->prio == 0)
 		return;
 
+	/*
+	 * queue_balance_callback() does nothing in these cases. The reference
+	 * below would leak, or replace the task that is still waiting.
+	 */
+	if (per_cpu(runnable_vip, rq->cpu) || head->next ||
+	    rq->balance_callback == head ||
+	    rq->balance_callback == &balance_push_callback)
+		return;
+
 	/* VIP task is runnable, push it. */
 	get_task_struct(prev);
 	per_cpu(runnable_vip, rq->cpu) = prev;
-	queue_balance_callback(rq, &per_cpu(vip_push_head, rq->cpu), vip_push_runnable);
+	queue_balance_callback(rq, head, vip_push_runnable);
 }
 
 void register_vip_hooks(void)
