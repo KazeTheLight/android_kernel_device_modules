@@ -40,7 +40,7 @@
 #include "gz_main.h"
 #if IS_ENABLED(CONFIG_ARM_FFA_TRANSPORT)
 #include "gz_ffa.h"
-#include <linux/arm_ffa.h>
+#include "ffa_v11/arm_ffa.h"
 #endif
 #include "mtee_ut/gz_ut.h"
 #include "mtee_ut/gz_shmem_ut.h"
