@@ -4763,7 +4763,6 @@ static void msdc_drv_remove(struct platform_device *pdev)
 		host->infra_ack_vaddr != NULL)
 		iounmap(host->infra_ack_vaddr);
 
-	mmc_free_host(mmc);
 	msdc_uninstall_tracepoints();
 	mmc_mtk_biolog_exit();
 

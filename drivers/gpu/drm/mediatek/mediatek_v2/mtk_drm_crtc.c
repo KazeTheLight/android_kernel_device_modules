@@ -402,7 +402,7 @@ static void mtk_drm_crtc_destroy(struct drm_crtc *crtc)
 	drm_crtc_cleanup(crtc);
 }
 
-static void mtk_drm_crtc_reset(struct drm_crtc *crtc)
+static struct drm_crtc_state *mtk_drm_crtc_create_state(struct drm_crtc *crtc)
 {
 	struct mtk_crtc_state *state;
 
@@ -417,17 +417,9 @@ static void mtk_drm_crtc_reset(struct drm_crtc *crtc)
 		of_red = of_property_read_u32(dev->of_node, "lk_mode_index", &lk_mode_index);
 #endif
 
-	if (crtc->state) {
-		__drm_atomic_helper_crtc_destroy_state(crtc->state);
-
-		state = to_mtk_crtc_state(crtc->state);
-		memset(state, 0, sizeof(*state));
-	} else {
-		state = kzalloc(sizeof(*state), GFP_KERNEL);
-		if (!state)
-			return;
-		crtc->state = &state->base;
-	}
+	state = kzalloc(sizeof(*state), GFP_KERNEL);
+	if (!state)
+		return ERR_PTR(-ENOMEM);
 
 
 #ifdef CONFIG_MI_DISP
@@ -440,6 +432,8 @@ static void mtk_drm_crtc_reset(struct drm_crtc *crtc)
 #endif
 
 	state->base.crtc = crtc;
+
+	return &state->base;
 }
 
 int bif_enabled(struct drm_crtc *crtc)
