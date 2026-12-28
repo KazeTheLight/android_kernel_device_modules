@@ -1590,7 +1590,7 @@ static int psy_register_cooler(struct power_supply *psy)
 
 	if (psy->dev.parent) {
 		psy->tcd = thermal_of_cooling_device_register(
-				dev_of_node(psy->dev.parent),
+				dev_of_node(psy->dev.parent), 0,
 				(char *)psy->desc->name,
 				psy, &psy_tcd_ops);
 		dev_err(&psy->dev, "%s: battery_cooler_register register with of \n", __func__);

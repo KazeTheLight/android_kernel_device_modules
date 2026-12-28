@@ -509,7 +509,7 @@ DEFINE_EVENT(xhci_log_ring, xhci_inc_deq,
 	TP_ARGS(ring)
 );
 
-DECLARE_EVENT_CLASS(xhci_log_portsc,
+DECLARE_EVENT_CLASS(mtk_xhci_log_portsc,
 		    TP_PROTO(u32 portnum, u32 portsc),
 		    TP_ARGS(portnum, portsc),
 		    TP_STRUCT__entry(
@@ -526,22 +526,22 @@ DECLARE_EVENT_CLASS(xhci_log_portsc,
 			      )
 );
 
-DEFINE_EVENT(xhci_log_portsc, xhci_handle_port_status,
+DEFINE_EVENT(mtk_xhci_log_portsc, xhci_handle_port_status,
 	     TP_PROTO(u32 portnum, u32 portsc),
 	     TP_ARGS(portnum, portsc)
 );
 
-DEFINE_EVENT(xhci_log_portsc, xhci_get_port_status,
+DEFINE_EVENT(mtk_xhci_log_portsc, xhci_get_port_status,
 	     TP_PROTO(u32 portnum, u32 portsc),
 	     TP_ARGS(portnum, portsc)
 );
 
-DEFINE_EVENT(xhci_log_portsc, xhci_hub_status_data,
+DEFINE_EVENT(mtk_xhci_log_portsc, xhci_hub_status_data,
 	     TP_PROTO(u32 portnum, u32 portsc),
 	     TP_ARGS(portnum, portsc)
 );
 
-DECLARE_EVENT_CLASS(xhci_log_doorbell,
+DECLARE_EVENT_CLASS(mtk_xhci_log_doorbell,
 	TP_PROTO(u32 slot, u32 doorbell),
 	TP_ARGS(slot, doorbell),
 	TP_STRUCT__entry(
@@ -615,7 +615,7 @@ DEFINE_EVENT(xhci_dbc_log_request, xhci_dbc_giveback_request,
 /* this part must be outside header guard */
 
 #undef TRACE_INCLUDE_PATH
-#define TRACE_INCLUDE_PATH drivers/misc/mediatek/usb/usb_xhci
+#define TRACE_INCLUDE_PATH .
 
 #undef TRACE_INCLUDE_FILE
 #define TRACE_INCLUDE_FILE xhci-trace
