@@ -28,11 +28,11 @@
 #include <tz_cross/ta_mem.h>
 #endif
 #if IS_ENABLED(CONFIG_MTK_PKVM_TMEM)
-#include "../../../misc/mediatek/include/pkvm_mgmt/pkvm_host.h"
+#include "../../../misc/mediatek/include/pkvm_mgmt/pkvm_mgmt.h"
 #include "../../../misc/mediatek/include/pkvm_mgmt/pkvm_mgmt.h"
 #endif
 #if IS_ENABLED(CONFIG_MTK_PKVM_SMMU)
-#include "../../../misc/mediatek/include/pkvm_mgmt/pkvm_host.h"
+#include "../../../misc/mediatek/include/pkvm_mgmt/pkvm_mgmt.h"
 #include "../../../misc/mediatek/include/pkvm_mgmt/pkvm_mgmt.h"
 #endif
 

@@ -197,13 +197,7 @@ static unsigned long mrdump_idx2addr(int idx)
 	if (!MRDUMP_KALLSYMS_BASE_RELATIVE)
 		return *(mrdump_ka + idx);
 
-	if (!IS_ENABLED(CONFIG_KALLSYMS_ABSOLUTE_PERCPU))
-		return _mrdump_krb + (u32)(*(mrdump_ko + idx));
-
-	if (*(mrdump_ko + idx) >= 0)
-		return *(mrdump_ko + idx);
-
-	return _mrdump_krb - 1 - *(mrdump_ko + idx);
+	return (unsigned long)offset_to_ptr(mrdump_ko + idx);
 }
 
 static unsigned long aee_addr_find(const char *name)

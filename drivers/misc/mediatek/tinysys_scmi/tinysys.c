@@ -264,7 +264,7 @@ static int scmi_tinysys_protocol_init(const struct scmi_protocol_handle *ph)
 	u32 version;
 	struct scmi_tinysys_info *pinfo;
 
-	ph->xops->version_get(ph, &version);
+	version = ph->version;
 
 	dev_dbg(ph->dev, "Tinysys Protocol Version %d.%d\n",
 		PROTOCOL_REV_MAJOR(version), PROTOCOL_REV_MINOR(version));
