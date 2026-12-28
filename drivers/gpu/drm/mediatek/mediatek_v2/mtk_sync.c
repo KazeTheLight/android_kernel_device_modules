@@ -163,12 +163,12 @@ static void mtk_sync_timeline_fence_release(struct dma_fence *fence)
 #else
 	if (pt) {
 #endif
-		spin_lock_irqsave(fence->lock, flags);
+		dma_fence_lock_irqsave(fence, flags);
 		if (!list_empty(&pt->link)) {
 			list_del(&pt->link);
 			rb_erase(&pt->node, &parent->pt_tree);
 		}
-		spin_unlock_irqrestore(fence->lock, flags);
+		dma_fence_unlock_irqrestore(fence, flags);
 	}
 
 	mtk_sync_timeline_put(parent);
