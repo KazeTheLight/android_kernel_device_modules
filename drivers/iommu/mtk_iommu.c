@@ -274,7 +274,8 @@ static atomic_t init_once_flag = ATOMIC_INIT(0);
 static const char *IOMMU_BANKS_PROP_NAME = "mediatek,iommu_banks";
 static const char *IOMMU_BANKS_PROP_NAME_v2 = "mediatek,iommu-banks";
 
-static int mtk_iommu_hw_init(const struct mtk_iommu_data *data);
+static int mtk_iommu_hw_init(struct mtk_iommu_data *data);
+static void mtk_iommu_apu_replay(struct mtk_iommu_data *data);
 
 #define MTK_IOMMU_TLB_ADDR(iova) ({					\
 	dma_addr_t _addr = iova;					\
@@ -2186,7 +2187,7 @@ static const struct iommu_ops mtk_iommu_ops = {
 	}
 };
 
-static int mtk_iommu_hw_init(const struct mtk_iommu_data *data)
+static int mtk_iommu_hw_init(struct mtk_iommu_data *data)
 {
 	u32 regval;
 	int i;
@@ -2251,7 +2252,7 @@ static int mtk_iommu_hw_init(const struct mtk_iommu_data *data)
 				data->plat_data->iommu_id);
 #endif
 
-	for (i = IOMMU_BK0; i < IOMMU_BK_NUM; i++) {
+	for (i = IOMMU_BK0; !data->irq_ready && i < IOMMU_BK_NUM; i++) {
 		struct device *dev;
 		unsigned int irq;
 
@@ -2281,6 +2282,8 @@ static int mtk_iommu_hw_init(const struct mtk_iommu_data *data)
 		pr_info("%s, register irq done, (%d,%d,%d) %d\n", __func__,
 			data->plat_data->iommu_type, data->plat_data->iommu_id, i, irq);
 	}
+
+	data->irq_ready = true;
 
 	pr_info("%s done, (%d,%d), dump reg: 0x48:0x%x, 0x50:0x%x, 0x54:0x%x, 0xa0:0x%x, 0x110:0x%x, 0x114:0x%x, 0x120:0x%x, 0x124:0x%x\n",
 		__func__,
@@ -2377,6 +2380,12 @@ static int mtk_iommu_pm_status_update(u32 type, u32 id, bool pm_sta)
 	spin_lock_irqsave(&data->tlb_lock, flags);
 	apu_pm_sta[id] = (pm_sta ? POWER_ON_STA : POWER_OFF_STA);
 	spin_unlock_irqrestore(&data->tlb_lock, flags);
+
+	/* The IOMMU may have resumed before the APU got power, so do not rely on its resume alone. */
+	if (pm_sta) {
+		mtk_iommu_apu_replay(data);
+		mtk_iommu_tlb_flush(data, false);
+	}
 
 #if IS_ENABLED(CONFIG_MTK_IOMMU_MISC_DBG)
 	iommu_ids = MTK_IOMMU_ID_FLAG(data->plat_data->iommu_type,
@@ -3271,6 +3280,25 @@ static int mtk_iommu_hw_suspend(struct device *dev)
 	return 0;
 }
 
+/*
+ * 6.18 attaches the users of an IOMMU while the IOMMU itself is probed. The APU
+ * is still off then, so everything mtk_iommu_hw_init() writes is lost and the
+ * registers read back as 0. Program them again once the APU has power.
+ */
+static void mtk_iommu_apu_replay(struct mtk_iommu_data *data)
+{
+	if (!data->m4u_dom ||
+	    readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR) == data->m4u_dom->cfg.arm_v7s_cfg.ttbr)
+		return;
+
+	mtk_iommu_hw_init(data);
+	writel(data->m4u_dom->cfg.arm_v7s_cfg.ttbr, data->base + REG_MMU_PT_BASE_ADDR);
+	pr_info("%s, (%d,%d) pgtable:0x%x -- 0x%x\n", __func__,
+		data->plat_data->iommu_type, data->plat_data->iommu_id,
+		data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
+		readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR));
+}
+
 static int mtk_iommu_hw_resume(struct device *dev)
 {
 	struct mtk_iommu_data *data = dev_get_drvdata(dev);
@@ -3280,8 +3308,10 @@ static int mtk_iommu_hw_resume(struct device *dev)
 	int ret;
 
 	if (MTK_IOMMU_HAS_FLAG(data->plat_data, PM_OPS_SKIP)) {
-		if (data->plat_data->iommu_type == APU_IOMMU)
+		if (data->plat_data->iommu_type == APU_IOMMU) {
+			mtk_iommu_apu_replay(data);
 			mtk_iommu_tlb_flush(data, false);
+		}
 		return 0;
 	}
 
