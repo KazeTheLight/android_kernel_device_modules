@@ -4746,6 +4746,7 @@ static void mml_addon_module_disconnect(struct drm_crtc *crtc,
 	else if (scenario == MML_RSZ && mtk_crtc->mml_cfg_pq)
 		copy_mml_submit(mtk_crtc->mml_cfg_pq, &addon_config->addon_mml_config.submit);
 
+	output_comp = mtk_ddp_comp_request_output(mtk_crtc);
 	if (output_comp &&
 		drm_crtc_index(crtc) == 0) {
 		ovl_roi.width = mtk_ddp_comp_io_cmd(
