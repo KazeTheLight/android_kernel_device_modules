@@ -179,6 +179,7 @@ int __ref try_drain_rqs(void *data)
 	cpumask_t *cpus_ptr = &((struct pause_thread_data *)data)->cpus_to_drain;
 	int cpu;
 	unsigned long flags;
+	bool pending;
 
 	while (!kthread_should_stop()) {
 		raw_spin_lock_irqsave(&drain_pending_lock, flags);
@@ -195,8 +196,17 @@ int __ref try_drain_rqs(void *data)
 			cpumask_andnot(cpus_ptr, cpus_ptr, &local_cpus);
 		}
 		raw_spin_unlock_irqrestore(&drain_pending_lock, flags);
+
+		/*
+		 * Recheck after setting the state: pause_cpus() may have added
+		 * CPUs and sent its wakeup while this thread was still running.
+		 */
 		set_current_state(TASK_INTERRUPTIBLE);
-		schedule();
+		raw_spin_lock_irqsave(&drain_pending_lock, flags);
+		pending = !cpumask_empty(cpus_ptr);
+		raw_spin_unlock_irqrestore(&drain_pending_lock, flags);
+		if (!pending && !kthread_should_stop())
+			schedule();
 		set_current_state(TASK_RUNNING);
 	}
 
