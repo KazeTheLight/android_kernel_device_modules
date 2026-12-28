@@ -1375,13 +1375,13 @@ static bool ufshcd_is_devfreq_scaling_required(struct ufs_hba *hba,
  */
 static u32 ufshcd_pending_cmds(struct ufs_hba *hba)
 {
-	const struct scsi_device *sdev;
+	struct scsi_device *sdev;
 	unsigned long flags;
 	u32 pending = 0;
 
 	spin_lock_irqsave(hba->host->host_lock, flags);
 	__shost_for_each_device(sdev, hba->host)
-		pending += sbitmap_weight(&sdev->budget_map);
+		pending += scsi_device_busy(sdev);
 	spin_unlock_irqrestore(hba->host->host_lock, flags);
 
 	return pending;
@@ -11314,7 +11314,11 @@ static void ufshcd_check_header_layout(void)
  */
 static struct scsi_driver ufs_dev_wlun_template = {
 	.gendrv = {
-		.name = "ufs_device_wlun",
+		/*
+		 * The kernel's own UFS core has registered "ufs_device_wlun". Its
+		 * struct ufs_hba differs from the one of this core.
+		 */
+		.name = "ufs_device_wlun_mi",
 		.owner = THIS_MODULE,
 		.probe = ufshcd_wl_probe,
 		.remove = ufshcd_wl_remove,
@@ -11355,31 +11359,28 @@ MODULE_DESCRIPTION("Generic UFS host controller driver Core");
 MODULE_SOFTDEP("pre: governor_simpleondemand");
 #endif
 
+static bool ufs_wlun_registered;
+
 void xm_scsi_register(struct ufs_hba *hba)
 {
-	struct device_driver *drv = &ufs_dev_wlun_template.gendrv;
-	struct Scsi_Host *shost = hba->host;
 	int ret;
-	drv->bus = shost->shost_gendev.bus;
+
 	ufshcd_check_header_layout();
 
 	ufs_debugfs_init();
 
-	pr_info("miufshcd_core_init xiaomi");
-	ret = driver_register(drv);
-
-	if (ret != 0 && ret != -EBUSY) {
+	/* Not driver_register(): the SCSI bus calls the probe and shutdown set up here. */
+	ret = __scsi_register_driver(&ufs_dev_wlun_template, THIS_MODULE);
+	if (ret)
 		pr_err("ufs wlun pm driver_register failed with error code: %d\n", ret);
-	}
-
-	return;
+	ufs_wlun_registered = !ret;
 }
 
 void xm_scsi_unregister(void)
 {
 	ufs_debugfs_exit();
-	driver_unregister(&ufs_dev_wlun_template.gendrv);
-	pr_info("miufshcd_core_exit xiaomi");
-	return;
+	if (ufs_wlun_registered)
+		driver_unregister(&ufs_dev_wlun_template.gendrv);
+	ufs_wlun_registered = false;
 }
 MODULE_LICENSE("GPL");
