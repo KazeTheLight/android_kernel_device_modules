@@ -86,15 +86,11 @@ static int __apu_run(struct rproc *rproc)
 
 	if (ret == 0) {
 		dev_info(dev, "APU initialization timeout!!\n");
-		/*
-		 * don't return error here ret = -ETIME;
-		 * and use APUSYS_RV_TIMEOUT instead of
-		 * APUSYS_RV_BOOT_TIMEOUT to dump more info *
-		 */
 		if ((apu->platdata->flags & F_BRINGUP) == 0)
 			apu_regdump();
 		apu->bypass_pwr_off_chk = true;
 		apusys_rv_aee_warn("APUSYS_RV", "APUSYS_RV_TIMEOUT");
+		ret = -ETIMEDOUT;
 		goto stop;
 	}
 	if (ret == -ERESTARTSYS)
@@ -113,6 +109,18 @@ stop:
 		return -EINVAL;
 	}
 	hw_ops->stop(apu);
+
+	/*
+	 * Do not leave a dead APU powered: its translation faults can keep a CPU
+	 * in the interrupt handler for good, and RCU then never makes progress.
+	 */
+	if ((apu->platdata->flags & F_FAST_ON_OFF) == 0 && hw_ops->power_off) {
+		int err;
+
+		apu->boot_failed = true;
+		err = hw_ops->power_off(apu);
+		dev_info(dev, "%s: power off after failed boot: %d\n", __func__, err);
+	}
 
 	return ret;
 }

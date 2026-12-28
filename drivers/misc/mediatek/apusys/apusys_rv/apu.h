@@ -242,6 +242,7 @@ struct mtk_apu {
 	uint32_t ipi_wake_lock_ref_cnt[APU_IPI_MAX];
 
 	bool disable_ke;
+	bool boot_failed;
 };
 
 #define CONFIG_SIZE (round_up(sizeof(struct config_v1), PAGE_SIZE))

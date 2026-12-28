@@ -544,9 +544,9 @@ iommu_put_error:
 		goto error_get_rv_dev;
 	}
 
-	/* polling IOMMU rpm state till suspended */
+	/* polling IOMMU rpm state till suspended; the probe still holds it after a failed boot */
 	timeout = 50000;
-	while ((!pm_runtime_suspended(apu->apu_iommu0) ||
+	while (!apu->boot_failed && (!pm_runtime_suspended(apu->apu_iommu0) ||
 	       !pm_runtime_suspended(apu->apu_iommu1)) && timeout-- > 0)
 		usleep_range(100, 200);
 	if (timeout <= 0) {
@@ -574,7 +574,7 @@ iommu_put_error:
 
 	/* polling APU TOP rpm state till suspended */
 	timeout = 50000;
-	while (!pm_runtime_suspended(apu->power_dev) && timeout-- > 0)
+	while (!apu->boot_failed && !pm_runtime_suspended(apu->power_dev) && timeout-- > 0)
 		usleep_range(100, 200);
 	if (timeout <= 0) {
 		dev_info(apu->dev, "%s: polling power off timeout!!\n",
