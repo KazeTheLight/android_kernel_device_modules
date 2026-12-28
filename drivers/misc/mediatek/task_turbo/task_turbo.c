@@ -1726,14 +1726,12 @@ static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 		return;
 
 	spin_lock_irqsave(&RWSEM_SPIN_LOCK, flags);
-	owner = tt_rwsem_owner(sem);
+	owner = get_rwsem_writer(sem);
 	should_inherit = should_set_inherit_turbo(current);
 	if (should_inherit) {
 		inherited_owner = get_inherit_task(sem);
 		turbo_data = get_task_turbo_t(current);
-		if (owner && !tt_is_rwsem_reader_owned(sem) &&
-		    !is_turbo_task(owner) &&
-		    !inherited_owner) {
+		if (owner && !is_turbo_task(owner) && !inherited_owner) {
 			for (i = 0; i < INHERITED_RWSEM_COUNT; i++)
 				if (!inherited_rwsem_owners[i]) {
 					found = true;

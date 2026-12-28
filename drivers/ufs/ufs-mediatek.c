@@ -2303,13 +2303,13 @@ void ufs_mtk_dynamic_clock_scaling(struct ufs_hba *hba, int mode)
 		if (!is_forced) {
 			if (scale_allow) {
 				hba->caps &= ~UFSHCD_CAP_CLK_SCALING;
-				spin_lock_irqsave(hba->host->host_lock, flags);
+				spin_lock_irqsave(ufs_mtk_host_lock(hba), flags);
 				if (!hba->clk_scaling.is_suspended) {
 					scale_suspend = true;
 					hba->clk_scaling.is_suspended = true;
 					hba->clk_scaling.window_start_t = 0;
 				}
-				spin_unlock_irqrestore(hba->host->host_lock, flags);
+				spin_unlock_irqrestore(ufs_mtk_host_lock(hba), flags);
 
 				if (scale_suspend)
 					devfreq_suspend_device(hba->devfreq);

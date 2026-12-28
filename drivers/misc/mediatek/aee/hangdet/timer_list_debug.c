@@ -81,7 +81,7 @@ print_timer(char *m, struct hrtimer *taddr, struct hrtimer *timer,
 	    int idx, u64 now)
 {
 	SEQ_printf_timer(m, " #%d: <%pK>, %ps", idx, taddr, timer->function);
-	SEQ_printf_timer(m, ", S:%02x", timer->state);
+	SEQ_printf_timer(m, ", S:%02x", timer->is_queued);
 	SEQ_printf_timer(m, "\n");
 	SEQ_printf_timer(m, " # expires at %llu-%llu nsecs [in %lld to %lld nsecs]\n",
 		(unsigned long long)ktime_to_ns(hrtimer_get_softexpires(timer)),

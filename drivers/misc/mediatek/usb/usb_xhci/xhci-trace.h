@@ -509,7 +509,7 @@ DEFINE_EVENT(xhci_log_ring, xhci_inc_deq,
 	TP_ARGS(ring)
 );
 
-DECLARE_EVENT_CLASS(xhci_log_portsc,
+DECLARE_EVENT_CLASS(mtk_xhci_log_portsc,
 		    TP_PROTO(u32 portnum, u32 portsc),
 		    TP_ARGS(portnum, portsc),
 		    TP_STRUCT__entry(
