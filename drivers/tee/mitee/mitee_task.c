@@ -355,11 +355,6 @@ static void handle_rpc(struct tee_context *ctx, struct optee_msg_arg *arg)
 	}
 }
 
-/* TEST BUILD: what the TEE asked for last, and how often it asked for more time. */
-void kone_tee_log(void);
-static atomic_t kone_rpc_n;
-static u64 kone_resume, kone_ret[5];
-
 int mitee_worker_fn(void *data)
 {
 	struct mitee_worker *worker = data;
@@ -414,8 +409,6 @@ int mitee_worker_fn(void *data)
 					.data0 = MITEE_FFA_MSG_RESUME,
 				};
 				rc = optee->comm_ops->call(&ffa_data);
-				kone_resume++;
-				memcpy(kone_ret, &ffa_data, sizeof(kone_ret));
 				if (!rc)
 					atomic_notifier_call_chain(&optee->notifier,
 								   MITEE_CALL_RETURNED,
@@ -436,14 +429,7 @@ int mitee_worker_fn(void *data)
 				msleep_interruptible(100);
 
 			if (msg.command == MITEE_MSG_CMD_RPC) {
-				int k = atomic_inc_return(&kone_rpc_n);
-
-				if (k < 1500)
-					pr_info("K-RPC %d task %d cmd %u n %u a %llx b %llx c %llx\n", k, response_task_id, arg->cmd,
-						arg->num_params, arg->params[0].u.value.a, arg->params[0].u.value.b, arg->params[0].u.value.c);
 				handle_rpc(optee->supp.ctx, arg);
-				if (k < 1500)
-					pr_info("K-RPC %d ret %x\n", k, arg->ret);
 				rc = mitee_msg_pack(&reply, response_task_id,
 						    MITEE_MSG_CMD_RPC_REPLY, arg);
 				if (rc)
@@ -527,14 +513,7 @@ int optee_do_call_with_arg(struct tee_context *ctx,
 	}
 
 	complete(&worker->work);
-	for (n = 0; !wait_for_completion_timeout(&task->completion, 8 * HZ); n++) {
-		if (n > 2)
-			continue;
-		pr_emerg("K-TEE macet %s/%d cmd %u func %u rpc %d resume %llu ret %llx %llx %llx %llx %llx\n", current->comm, current->pid,
-			 arg->cmd, arg->func, atomic_read(&kone_rpc_n), kone_resume, kone_ret[0], kone_ret[1], kone_ret[2],
-			 kone_ret[3], kone_ret[4]);
-		kone_tee_log();
-	}
+	wait_for_completion(&task->completion);
 	rc = 0;
 	task_id = task->id;
 	mitee_task_free(task_id);

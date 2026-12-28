@@ -409,38 +409,6 @@ static int mitee_call_notifier_unregister(struct notifier_block *n)
 	return atomic_notifier_chain_unregister(&optee->notifier, n);
 }
 
-/* TEST BUILD: print the newest part of the log the TEE itself writes. */
-static struct mitee_memlog_state *kone_memlog;
-void kone_tee_log(void);
-void kone_tee_log(void)
-{
-	static char line[232];
-	struct mitee_memlog_state *s = READ_ONCE(kone_memlog);
-	u32 put, get, sz;
-	int n = 0;
-
-	if (!s)
-		return;
-	sz = s->log->sz;
-	put = s->log->put;
-	pr_emerg("K-TEE log sz=%u alloc=%u put=%u b_put=%u\n", sz, s->log->alloc, put, s->log->b_put);
-	if (!is_power_of_2(sz) || sz > 2 * 1024 * 1024)
-		return;
-	get = put > min(sz / 2, 160U * 1024) ? put - min(sz / 2, 160U * 1024) : 0;
-	for (; get != put; get++) {
-		char c = s->log->data[get & (sz - 1)];
-
-		if (c != '\n')
-			line[n++] = c >= ' ' && c < 127 ? c : '.';
-		if ((c == '\n' && n) || n == sizeof(line) - 1) {
-			line[n] = 0;
-			pr_info("K-TEE %s\n", line);
-			n = 0;
-			cond_resched();
-		}
-	}
-}
-
 int mitee_memlog_probe(struct platform_device *pdev)
 {
 	struct optee *optee = get_optee_drv_state();
@@ -501,7 +469,6 @@ int mitee_memlog_probe(struct platform_device *pdev)
 	atomic_set(&s->mitee_log_event_count, 0);
 	atomic_set(&s->readable, 1);
 	platform_set_drvdata(pdev, s);
-	WRITE_ONCE(kone_memlog, s);
 
 	/* create /proc/mitee_log */
 	s->proc = proc_create_data("mitee_log", 0444, NULL, &mitee_memlog_fops,
