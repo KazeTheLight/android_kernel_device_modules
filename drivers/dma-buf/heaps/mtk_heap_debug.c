@@ -961,6 +961,10 @@ static void dma_heap_attach_dump(const struct dma_buf *dmabuf,
 	dma_addr_t iova = 0x0;
 	const char *device_name = NULL;
 
+	/* Only MTK heaps keep a struct dma_heap_attachment in attach->priv. */
+	if (!is_dmabuf_from_dma_heap(dmabuf))
+		return;
+
 	list_for_each_entry(attach_obj, &dmabuf->attachments, node) {
 		struct dma_heap_attachment *a = attach_obj->priv;
 
