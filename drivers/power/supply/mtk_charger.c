@@ -9370,7 +9370,12 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->battery_psy = power_supply_get_by_name("battery");
 
 	if (!info->battery_psy) {
-		info->smart_chg = devm_kzalloc(&pdev->dev, sizeof(info->smart_chg)*(SMART_CHG_FEATURE_MAX_NUM+1), GFP_KERNEL);
+		info->smart_chg = devm_kcalloc(&pdev->dev,
+					       SMART_CHG_FEATURE_MAX_NUM + 1,
+					       sizeof(*info->smart_chg),
+					       GFP_KERNEL);
+		if (!info->smart_chg)
+			return -ENOMEM;
 		chr_err("%s No battery_psy!\n", __func__);
 	} else if (!info->smart_chg){
 		bm = power_supply_get_drvdata(info->battery_psy);
