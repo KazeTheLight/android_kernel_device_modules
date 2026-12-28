@@ -312,8 +312,8 @@ static int free_reserved_buf(phys_addr_t start_phys, phys_addr_t end_phys)
 		return -1;
 	}
 
-	for (pos = start_phys; pos < end_phys; pos += PAGE_SIZE)
-		free_reserved_page(phys_to_page(pos));
+	/* TEST BUILD: keep the bootloader screen memory reserved, kone_hang.h draws on it. */
+	(void)pos;
 
 	return 0;
 }

@@ -233,7 +233,15 @@ static struct scmi_driver scmi_tinysys_driver = {
 	.probe = scmi_tinysys_probe,
 	.id_table = scmi_id_table,
 };
-module_scmi_driver(scmi_tinysys_driver);
+/* TEST BUILD: the hang recorder starts at load, whether or not SCMI probes. */
+void kone_hang_start(void);
+
+static int __init scmi_tinysys_test_init(void)
+{
+	kone_hang_start();
+	return scmi_register(&scmi_tinysys_driver);
+}
+module_init(scmi_tinysys_test_init);
 
 MODULE_DESCRIPTION("SCMI tinysys driver");
 MODULE_LICENSE("GPL v2");

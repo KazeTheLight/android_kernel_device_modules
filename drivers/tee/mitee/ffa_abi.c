@@ -419,6 +419,7 @@ static int optee_ffa_shm_register(struct tee_context *ctx,
 		return rc;
 	args.sg = sgt.sgl;
 	rc = mem_ops->memory_share(&args);
+	pr_info("K-SHM share to %x pages %zu rc %d handle %llx\n", mem_attr.receiver, num_pages, rc, args.g_handle);
 	sg_free_table(&sgt);
 	if (rc)
 		return rc;
@@ -963,6 +964,7 @@ int mitee_dynamic_mem_allocate_ffa(uint32_t mem_size, uint64_t *mem_handle,
 
 	args.sg = sgt->sgl;
 	rc = mem_ops->memory_lend(&args);
+	pr_info("K-SHM lend to %x size %x rc %d handle %llx\n", mem_attr.receiver, size_aligned, rc, args.g_handle);
 	if (rc) {
 		pr_err("mitee: failed to lend memory with %d\n", rc);
 		goto err_out2;
