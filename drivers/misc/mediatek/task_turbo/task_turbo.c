@@ -138,11 +138,9 @@ static struct cgroup_subsys_state *top_app_css;
 static bool is_turbo_task(struct task_struct *p);
 static void tt_set_load_weight(struct task_struct *p, bool update_load);
 static void rwsem_stop_turbo_inherit(struct rw_semaphore *sem);
-static void rwsem_list_add(struct task_struct *task, struct list_head *entry,
-				struct list_head *head);
-static bool binder_start_turbo_inherit(struct task_struct *from,
+static bool __maybe_unused binder_start_turbo_inherit(struct task_struct *from,
 					struct task_struct *to);
-static void binder_stop_turbo_inherit(struct task_struct *p);
+static void __maybe_unused binder_stop_turbo_inherit(struct task_struct *p);
 void (*binder_start_vip_inherit_hook)(int to_pid, int inherited_vip_prio) = NULL;
 EXPORT_SYMBOL(binder_start_vip_inherit_hook);
 void (*binder_stop_vip_inherit_hook)(int pid, int inherited_vip_prio) = NULL;
@@ -826,7 +824,6 @@ static void update_cpu_loading(void)
 	avg_cpu_loading /= max_cpus;
 	mutex_unlock(&cpu_loading_lock);
 }
-#endif
 
 #if IS_ENABLED(CONFIG_ARM64)
 unsigned long cpu_cap_ceiling(int cpu)
@@ -838,6 +835,7 @@ unsigned long cpu_cap_ceiling(int cpu)
 	return clamp_t(unsigned long, cap_ceiling,
 		READ_ONCE(per_cpu(min_freq_scale, cpu)), READ_ONCE(per_cpu(max_freq_scale, cpu)));
 }
+#endif
 
 unsigned long get_tgid_util(int tgid)
 {
@@ -1362,6 +1360,8 @@ static void probe_android_vh_binder_restore_priority(void *ignore,
 	if (cur && binder_stop_vip_inherit_hook)
 		binder_stop_vip_inherit(cur);
 }
+
+#endif
 
 static void probe_android_vh_alter_futex_plist_add(void *ignore, struct plist_node *q_list,
 						struct plist_head *hb_chain, bool *already_on_hb)
@@ -1897,7 +1897,7 @@ static inline void sub_inherit_types(struct task_struct *task, int type)
 	atomic_sub(type_number(type), &turbo_data->inherit_types);
 }
 
-static bool binder_start_turbo_inherit(struct task_struct *from,
+static bool __maybe_unused binder_start_turbo_inherit(struct task_struct *from,
 					struct task_struct *to)
 {
 	bool ret = false;
@@ -1930,7 +1930,7 @@ done:
 	return ret;
 }
 
-static void binder_stop_turbo_inherit(struct task_struct *p)
+static void __maybe_unused binder_stop_turbo_inherit(struct task_struct *p)
 {
 	if (is_inherit_turbo(p, BINDER_INHERIT)) {
 		if (stop_turbo_inherit(p, BINDER_INHERIT))

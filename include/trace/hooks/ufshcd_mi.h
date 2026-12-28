@@ -13,6 +13,7 @@
  * Xiaomi vendor extensions used by the MI UFS driver. These tracepoints
  * are local to the MI UFS module and are not part of the GKI hook set.
  */
+struct scsi_device;
 struct ufs_hba;
 struct ufshcd_lrb;
 

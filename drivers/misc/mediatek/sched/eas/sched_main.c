@@ -296,7 +296,7 @@ void mtk_setscheduler_uclamp(void *data, struct task_struct *tsk,
 		task_cpu(tsk), task_on_rq_queued(tsk), clamp_id, value);
 }
 
-static void mtk_sched_pelt_multiplier(void *data, unsigned int old_pelt,
+static void __maybe_unused mtk_sched_pelt_multiplier(void *data, unsigned int old_pelt,
 				      unsigned int new_pelt, int *ret)
 {
 	int pelt_weight __maybe_unused = 0, pelt_sum __maybe_unused = 0;
