@@ -415,6 +415,12 @@ static inline u16 ufshcd_upiu_wlun_to_scsi_wlun(u8 upiu_wlun_id)
 	return (upiu_wlun_id & ~UFS_UPIU_WLUN_ID) | SCSI_W_LUN_BASE;
 }
 
+/* The Xiaomi core passes no SCSI command to the hooks for a device command. */
+static inline bool ufshcd_is_scsi_cmd(struct scsi_cmnd *cmd)
+{
+	return cmd;
+}
+
 static inline spinlock_t *ufs_mtk_host_lock(struct ufs_hba *hba)
 {
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)

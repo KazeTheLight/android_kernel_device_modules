@@ -2537,7 +2537,6 @@ static struct task_struct *detach_a_hint_task(struct rq *src_rq, int dst_cpu)
 	unsigned int task_util;
 	bool latency_sensitive = false, in_many_heavy_tasks;
 	struct cpumask effective_softmask;
-	struct root_domain *rd = cpu_rq(smp_processor_id())->rd;
 
 	lockdep_assert_rq_held(src_rq);
 

@@ -26,7 +26,6 @@
 
 #include <trace/hooks/vendor_hooks.h>
 #include <trace/hooks/sched.h>
-#include "binder_inherit.h"
 #include <trace/hooks/rwsem.h>
 #include <trace/hooks/futex.h>
 #include <trace/hooks/dtask.h>

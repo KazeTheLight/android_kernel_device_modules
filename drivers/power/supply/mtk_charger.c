@@ -1411,7 +1411,7 @@ void manual_set_cc_toggle(bool en)
 
 		chr_err("%s: alarm timer start:%d, %lld %ld\n", __func__, ret,
 			end_time.tv_sec, end_time.tv_nsec);
-		alarm_start(&pinfo->rust_det_work_timer, ktime);
+		alarm_start_timer(&pinfo->rust_det_work_timer, ktime, false);
 		chr_err("ui set cc toggle : start hrtimer\n");
 	} else {
 		ret = alarm_try_to_cancel(&pinfo->rust_det_work_timer);
@@ -4091,7 +4091,7 @@ static int mtk_charger_plug_in(struct mtk_charger *info,
 				end_time.tv_sec = time_now.tv_sec + 10;
 				end_time.tv_nsec = time_now.tv_nsec + 0;
 				ktime = ktime_set(end_time.tv_sec,end_time.tv_nsec);
-				alarm_start(&info->wls_fw_update_report_timer, ktime);
+				alarm_start_timer(&info->wls_fw_update_report_timer, ktime, false);
 				chr_err("boot up only %lld s, report fw update delay 10s\n", time_now.tv_sec);
 			} else {
 				len = snprintf(event, MCA_EVENT_NOTIFY_SIZE, "POWER_SUPPLY_WLS_FW_STATE=%d", info->wls_fw_state);
@@ -4361,7 +4361,7 @@ static int rust_det_notifier_call(struct notifier_block *nb,
 
 				chr_err("%s: lpd_flag reset alarm timer start:%d, %lld %ld\n", __func__, ret,
 						end_time.tv_sec, end_time.tv_nsec);
-				alarm_start(&pinfo->lpd_plug_det_work_timer, ktime);
+				alarm_start_timer(&pinfo->lpd_plug_det_work_timer, ktime, false);
 			}
 		} else if (old_state != TYPEC_UNATTACHED &&
 				new_state == TYPEC_UNATTACHED &&
@@ -4392,7 +4392,7 @@ static int rust_det_notifier_call(struct notifier_block *nb,
 
 				chr_err("%s: alarm timer start:%d, %lld %ld\n", __func__, ret,
 						end_time.tv_sec, end_time.tv_nsec);
-				alarm_start(&pinfo->rust_det_work_timer, ktime);
+				alarm_start_timer(&pinfo->rust_det_work_timer, ktime, false);
 				chr_info("typec plug out, start   hrtimer\n");
 			}
 		}

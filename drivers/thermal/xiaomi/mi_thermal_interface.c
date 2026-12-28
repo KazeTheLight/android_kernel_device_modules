@@ -19,7 +19,7 @@
 #include <linux/kernfs.h>
 #include <linux/workqueue.h>
 #include <linux/power_supply.h>
-#include "../../../../../kernel-6.18/drivers/base/base.h"
+#include <../drivers/base/base.h>
 #include "../../power/supply/mtk_charger.h"
 
 #include "../../../../../kernel-6.18/drivers/thermal/thermal_core.h"
