@@ -18,12 +18,12 @@
 
 static u32 ufsm_pending_cmds(struct ufs_hba *hba)
 {
-	const struct scsi_device *sdev;
+	struct scsi_device *sdev;
 	u32 pending = 0;
 
 	lockdep_assert_held(ufs_mtk_host_lock(hba));
 	__shost_for_each_device(sdev, hba->host)
-		pending += sbitmap_weight(&sdev->budget_map);
+		pending += scsi_device_busy(sdev);
 
 	return pending;
 }
