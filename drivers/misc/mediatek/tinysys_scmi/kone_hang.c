@@ -428,13 +428,13 @@ static void kf_draw(int left)
 		int pages = max(1, DIV_ROUND_UP(kf_page(INT_MAX / 2), KF_ROWS - 1));
 		int pg = (KF_END - left) / 8 % pages;
 
-		scnprintf(kf_txt[0], KF_COLS, "    UJI v11 MACET  hal %d/%d         up %llds restart %ds",
+		scnprintf(kf_txt[0], KF_COLS, "    UJI 7.3 MACET  hal %d/%d         up %llds restart %ds",
 			  pg + 1, pages, ktime_get_boottime_seconds(), left);
 		kf_page(pg * (KF_ROWS - 1));
 	} else {
 		kmsg_dump_rewind(&it);
 		kmsg_dump_get_buffer(&it, false, kf_log, KF_LOG, &len);
-		scnprintf(kf_txt[0], KF_COLS, "    UJI v11  INIT                  up %llds restart %ds",
+		scnprintf(kf_txt[0], KF_COLS, "    UJI 7.3  INIT                  up %llds restart %ds",
 			  ktime_get_boottime_seconds(), left);
 		kf_fill(len, 1, KF_TOP, true);
 		memset(kf_txt[KF_TOP], '-', KF_COLS);
