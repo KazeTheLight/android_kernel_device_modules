@@ -295,6 +295,7 @@ static int apu_probe(struct platform_device *pdev)
 	struct mtk_apu_platdata *data;
 	struct mtk_apu_hw_ops *hw_ops;
 	char *fw_name = "mrv.elf";
+	bool attach_preloaded;
 	int ret = 0;
 	uint32_t up_code_buf_sz;
 
@@ -319,17 +320,14 @@ static int apu_probe(struct platform_device *pdev)
 	}
 
 	/*
-	 * auto boot off
-	 * make sure the firmware is in /vendor/firmware/mrv.elf
-	 * before boot up.
-	 *
-	 * use below command to run uP:
-	 * echo start > /sys/class/remoteproc/remoteproc0/state
+	 * Remoteproc attaches a detached processor from a worker. Attach the
+	 * preloaded APU here instead, while probe holds the power references, and
+	 * keep sysfs read-only rather than overriding the state of the core.
 	 */
-	if (data->flags & F_AUTO_BOOT)
-		rproc->auto_boot = true;
-	else
-		rproc->auto_boot = false;
+	attach_preloaded = (data->flags & F_PRELOAD_FIRMWARE) &&
+			   (data->flags & F_AUTO_BOOT);
+	rproc->auto_boot = (data->flags & F_AUTO_BOOT) && !attach_preloaded;
+	rproc->sysfs_read_only = attach_preloaded;
 
 	if (data->flags & F_DEBUG_LOG_ON)
 		g_apu_log = 1;
@@ -525,9 +523,16 @@ static int apu_probe(struct platform_device *pdev)
 		goto remove_apu_excep;
 	}
 
-	/* to avoid running state being changed through rproc sysfs/debugfs */
-	if ((data->flags & F_PRELOAD_FIRMWARE) && (data->flags & F_AUTO_BOOT))
-		rproc->state = RPROC_OFFLINE;
+	if (attach_preloaded) {
+		ret = rproc_boot(rproc);
+		if (ret) {
+			dev_err(dev, "failed to attach preloaded APU: %d\n", ret);
+			rproc_del(rproc);
+			if (hw_ops->exit)
+				hw_ops->exit(apu);
+			goto remove_apu_excep;
+		}
+	}
 
 	if ((data->flags & F_FAST_ON_OFF) == 0) {
 		pm_runtime_put_sync(&pdev->dev);
