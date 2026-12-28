@@ -2551,7 +2551,11 @@ static struct task_struct *detach_a_hint_task(struct rq *src_rq, int dst_cpu)
 		if (!cpumask_test_cpu(dst_cpu, p->cpus_ptr))
 			continue;
 
-		if (task_on_cpu(src_rq, p))
+		if (task_on_cpu(src_rq, p) || task_current(src_rq, p) ||
+		    task_current_donor(src_rq, p))
+			continue;
+
+		if (!mtk_task_migratable(p))
 			continue;
 
 		task_util = uclamp_task_util(p);
@@ -2602,10 +2606,12 @@ static int mtk_active_load_balance_cpu_stop(void *data)
 	if (task_cpu(target_task) != busiest_cpu ||
 		(!cpumask_test_cpu(target_cpu, target_task->cpus_ptr)) ||
 		task_on_cpu(busiest_rq, target_task) ||
+		task_current(busiest_rq, target_task) ||
+		task_current_donor(busiest_rq, target_task) ||
 		target_rq == busiest_rq)
 		goto out_unlock;
 
-	if (!task_on_rq_queued(target_task))
+	if (!mtk_task_migratable(target_task))
 		goto out_unlock;
 
 	if (!cpu_active(busiest_cpu) || !cpu_active(target_cpu))
@@ -2651,6 +2657,7 @@ int migrate_running_task(int this_cpu, struct task_struct *p, struct rq *target,
 	raw_spin_rq_lock_irqsave(target, flags);
 	if (!target->active_balance &&
 		(task_rq(p) == target) && READ_ONCE((p)->__state) != TASK_DEAD &&
+		 mtk_task_migratable(p) &&
 		 !(latency_sensitive && !cpumask_test_cpu(this_cpu, &effective_softmask))) {
 		target->active_balance = 1;
 		target->push_cpu = this_cpu;
@@ -2725,13 +2732,32 @@ void try_to_pull_VVIP(int this_cpu, bool *had_pull_vvip, struct rq_flags *src_rf
 				update_rq_clock(src_rq);
 			p = next_vip_runnable_in_cpu(src_rq, VVIP);
 			if (p && cpumask_test_cpu(this_cpu, p->cpus_ptr)) {
+				/* set_task_cpu() needs p->pi_lock, which nests outside the rq lock. */
+				get_task_struct(p);
+				rq_unlock_irqrestore(src_rq, src_rf);
+
+				raw_spin_lock(&p->pi_lock);
+				rq_lock_irqsave(src_rq, src_rf);
+				if (task_rq(p) != src_rq || !mtk_task_migratable(p) ||
+				    task_current(src_rq, p) || task_current_donor(src_rq, p) ||
+				    task_on_cpu(src_rq, p) ||
+				    !cpumask_test_cpu(this_cpu, p->cpus_ptr)) {
+					rq_unlock_irqrestore(src_rq, src_rf);
+					raw_spin_unlock(&p->pi_lock);
+					put_task_struct(p);
+					continue;
+				}
+
+				update_rq_clock(src_rq);
 				deactivate_task(src_rq, p, DEQUEUE_NOCLOCK);
 				set_task_cpu(p, this_cpu);
 				rq_unlock_irqrestore(src_rq, src_rf);
+				raw_spin_unlock(&p->pi_lock);
 
 				if (trace_sched_force_migrate_enabled())
 					trace_sched_force_migrate(p, this_cpu, MIGR_IDLE_PULL_VIP_RUNNABLE);
 				mtk_attach_one_task(this_rq, p);
+				put_task_struct(p);
 				*had_pull_vvip = true;
 				goto unlock;
 			}
@@ -2880,11 +2906,11 @@ out:
 	 * have been enqueued in the meantime. Since we're not going idle,
 	 * pretend we pulled a task.
 	 */
-	if (this_rq->cfs.h_nr_runnable && !*pulled_task)
+	if (this_rq->cfs.h_nr_queued && !*pulled_task)
 		*pulled_task = 1;
 
 	/* Is there a task of a high priority class? */
-	if (this_rq->nr_running != this_rq->cfs.h_nr_runnable)
+	if (this_rq->nr_running != this_rq->cfs.h_nr_queued)
 		*pulled_task = -1;
 
 	if (*pulled_task)

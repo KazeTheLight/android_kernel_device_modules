@@ -304,8 +304,10 @@ struct task_struct *next_vip_runnable_in_cpu(struct rq *rq, int type)
 			continue;
 
 		p = vts_to_ts(tmp_vts);
+		if (!mtk_task_migratable(p))
+			continue;
 		/* we should pull runnable here, so don't pull curr*/
-		if (!rq->curr || p->pid != rq->curr->pid)
+		if (!task_current(rq, p) && !task_current_donor(rq, p) && !task_on_cpu(rq, p))
 			return p;
 	}
 
@@ -1251,6 +1253,10 @@ void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct 
 	vts = list_first_entry(&vrq->vip_tasks, struct vip_task_struct, vip_list);
 	vip = vts_to_ts(vts);
 
+	/* Never hand out a task that is not runnable on this runqueue. */
+	if (task_cpu(vip) != cpu_of(rq) || !mtk_task_on_rq_active(vip))
+		return;
+
 	*p = vip;
 }
 
@@ -1258,11 +1264,14 @@ __no_kcsan
 void vip_dequeue_task(void *unused, struct rq *rq, struct task_struct *p, int flags,
 		      bool *dequeue_task_result)
 {
-	(void)dequeue_task_result;
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
-	
+	bool delayed;
+
 	if (unlikely(!vip_enable))
 		return;
+
+	/* A delayed dequeue leaves the task queued: it has not slept yet. */
+	delayed = !dequeue_task_result || !*dequeue_task_result || p->se.sched_delayed;
 
 	if (link_with_others(&vts->vip_list))
 		deactivate_vip_task(p, rq);
@@ -1274,7 +1283,7 @@ void vip_dequeue_task(void *unused, struct rq *rq, struct task_struct *p, int fl
 	 * runqueue.
 	 */
 
-	if (READ_ONCE(p->__state) != TASK_RUNNING)
+	if (!delayed && READ_ONCE(p->__state) != TASK_RUNNING)
 		vts->total_exec = 0;
 }
 
@@ -1371,8 +1380,10 @@ void vip_push_runnable(struct rq *src_rq)
 		goto unlock;
 
 	if ((task_rq(task_to_pushed) != src_rq) ||
-		(cpu_rq(task_cpu(task_to_pushed))->curr->pid == task_to_pushed->pid) ||
-		(!task_on_rq_queued(task_to_pushed)))
+		task_current(src_rq, task_to_pushed) ||
+		task_current_donor(src_rq, task_to_pushed) ||
+		task_on_cpu(src_rq, task_to_pushed) ||
+		(!mtk_task_migratable(task_to_pushed)))
 		goto unlock;
 
 	/* de-queue from curr rq */
@@ -1407,7 +1418,7 @@ void vip_sched_switch(struct task_struct *prev, struct task_struct *next, struct
 	if (!task_is_vip(prev, NOT_VIP))
 		return;
 
-	if (READ_ONCE(prev->__state) != TASK_RUNNING)
+	if (!mtk_task_migratable(prev))
 		return;
 
 	if (next->prio == 0)

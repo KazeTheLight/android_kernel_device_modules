@@ -78,7 +78,7 @@ static inline bool check_has_overutilize_cpu(struct cpumask *grp)
 	int cpu;
 
 	for_each_cpu(cpu, grp) {
-		if (cpu_rq(cpu)->nr_running >= 2 &&
+		if (cpu_rq(cpu)->cfs.h_nr_runnable >= 2 &&
 			!fits_capacity(mtk_cpu_util_cfs(cpu), capacity_of(cpu),
 				get_adaptive_margin(cpu)))
 			return true;
