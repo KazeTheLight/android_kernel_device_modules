@@ -136,6 +136,9 @@ static DEFINE_MUTEX(enforced_qualified_lock);
 static pid_t turbo_pid[TURBO_PID_COUNT] = {0};
 static unsigned int task_turbo_feats;
 static struct task_struct *inherited_rwsem_owners[INHERITED_RWSEM_COUNT] = {NULL};
+/* Renice work left for tt_rwsem_tuning_worker(), protected by RWSEM_SPIN_LOCK. */
+static bool rwsem_tuning_apply_pending[INHERITED_RWSEM_COUNT];
+static bool rwsem_tuning_unset_pending[INHERITED_RWSEM_COUNT];
 static struct cgroup_subsys_state *top_app_css;
 
 static bool is_turbo_task(struct task_struct *p);
@@ -193,6 +196,17 @@ static void tt_vip_event_handler(struct work_struct *work);
 static DECLARE_WORK(tt_vip_worker, tt_vip_event_handler);
 static void tt_vip_periodic_handler(struct work_struct *work);
 static DECLARE_WORK(tt_vip_periodic_worker, tt_vip_periodic_handler);
+static void tt_rwsem_tuning_worker(struct work_struct *work);
+static DECLARE_WORK(tt_rwsem_tuning_wk, tt_rwsem_tuning_worker);
+/*
+ * The rwsem hooks run under sem->wait_lock. Renicing or waking a worker takes a
+ * runqueue lock, and proxy execution takes these two locks the other way round.
+ */
+static void tt_rwsem_tuning_kick(struct irq_work *work)
+{
+	queue_work(system_highpri_wq, &tt_rwsem_tuning_wk);
+}
+static DEFINE_IRQ_WORK(tt_rwsem_tuning_irq, tt_rwsem_tuning_kick);
 static int ssid_tgid;
 static int sui_tgid;
 static int f_tgid;
@@ -1147,7 +1161,7 @@ static void probe_android_rvh_rtmutex_prepare_setprio(void *ignore, struct task_
 				rq = __task_rq_lock(p, &rf);
 				update_rq_clock(rq);
 
-				queued = task_on_rq_queued(p);
+				queued = mtk_task_on_rq_active(p);
 				running = task_current(rq, p);
 				if (queued)
 					deactivate_task(rq, p,
@@ -1677,18 +1691,24 @@ static void rwsem_stop_turbo_inherit(struct rw_semaphore *sem)
 		goto out_unlock;
 
 	for (i = 0; i < INHERITED_RWSEM_COUNT; i++)
-		if (inherited_rwsem_owners[i] == inherited_owner) {
+		if (inherited_rwsem_owners[i] == inherited_owner &&
+		    !rwsem_tuning_unset_pending[i]) {
 			found = true;
-			inherited_rwsem_owners[i] = NULL;
 			break;
 		}
 	if (!found)
 		goto out_unlock;
 
-	stop_turbo_inherit(inherited_owner, RWSEM_INHERIT);
 	sem->android_vendor_data1 = 0;
 	trace_turbo_inherit_end(inherited_owner);
-	put_task_struct(inherited_owner);
+	if (stop_turbo_inherit(inherited_owner, RWSEM_INHERIT)) {
+		rwsem_tuning_unset_pending[i] = true;
+		irq_work_queue(&tt_rwsem_tuning_irq);
+	} else {
+		inherited_rwsem_owners[i] = NULL;
+		rwsem_tuning_apply_pending[i] = false;
+		put_task_struct(inherited_owner);
+	}
 
 out_unlock:
 	spin_unlock_irqrestore(&RWSEM_SPIN_LOCK, flags);
@@ -1732,7 +1752,7 @@ static void rwsem_list_add(struct task_struct *task,
 static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 {
 	unsigned long flags;
-	bool should_inherit;
+	bool should_inherit, need_boost;
 	struct task_struct *owner, *inherited_owner;
 	struct task_turbo_t *turbo_data;
 	int i;
@@ -1753,17 +1773,23 @@ static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 			for (i = 0; i < INHERITED_RWSEM_COUNT; i++)
 				if (!inherited_rwsem_owners[i]) {
 					found = true;
-					inherited_rwsem_owners[i] = owner;
 					break;
 				}
 			if (!found)
 				goto out_unlock;
+			need_boost = atomic_read(
+				&get_task_turbo_t(owner)->inherit_types) == 0;
+			inherited_rwsem_owners[i] = owner;
 			get_task_struct(owner);
 			start_turbo_inherit(owner,
 					    RWSEM_INHERIT,
 					    turbo_data->inherit_cnt);
 			sem->android_vendor_data1 = (u64)owner;
 			trace_turbo_inherit_start(current, owner);
+			if (need_boost) {
+				rwsem_tuning_apply_pending[i] = true;
+				irq_work_queue(&tt_rwsem_tuning_irq);
+			}
 		}
 	}
 out_unlock:
@@ -1784,8 +1810,6 @@ static bool start_turbo_inherit(struct task_struct *task,
 	if (turbo_data->inherit_cnt < cnt + 1)
 		turbo_data->inherit_cnt = cnt + 1;
 
-	/* scheduler tuning start */
-	set_scheduler_tuning(task);
 	return true;
 }
 
@@ -1810,8 +1834,6 @@ static bool stop_turbo_inherit(struct task_struct *task,
 	if (inherit_types > 0)
 		goto done;
 
-	/* scheduler tuning stop */
-	unset_scheduler_tuning(task);
 	turbo_data->inherit_cnt = 0;
 	ret = true;
 done:
@@ -1850,6 +1872,52 @@ static inline void unset_scheduler_tuning(struct task_struct *task)
 
 	trace_turbo_vvip_unset(task_pid_nr(task));
 	trace_sched_turbo_nice_set(task, cur_prio, task->prio);
+}
+
+static void tt_rwsem_tuning_worker(struct work_struct *work)
+{
+	int i;
+
+	for (i = 0; i < INHERITED_RWSEM_COUNT; i++) {
+		unsigned long flags;
+		struct task_struct *task;
+		struct task_turbo_t *turbo_data;
+		bool apply, unset;
+
+		spin_lock_irqsave(&RWSEM_SPIN_LOCK, flags);
+		task = inherited_rwsem_owners[i];
+		apply = task && rwsem_tuning_apply_pending[i];
+		unset = task && rwsem_tuning_unset_pending[i];
+		if (apply || unset)
+			get_task_struct(task);
+		spin_unlock_irqrestore(&RWSEM_SPIN_LOCK, flags);
+
+		if (!apply && !unset)
+			continue;
+
+		if (apply) {
+			turbo_data = get_task_turbo_t(task);
+			if (atomic_read(&turbo_data->inherit_types) > 0)
+				set_scheduler_tuning(task);
+		}
+		if (unset) {
+			turbo_data = get_task_turbo_t(task);
+			if (atomic_read(&turbo_data->inherit_types) == 0)
+				unset_scheduler_tuning(task);
+		}
+
+		spin_lock_irqsave(&RWSEM_SPIN_LOCK, flags);
+		if (inherited_rwsem_owners[i] == task) {
+			rwsem_tuning_apply_pending[i] = false;
+			if (unset) {
+				rwsem_tuning_unset_pending[i] = false;
+				inherited_rwsem_owners[i] = NULL;
+				put_task_struct(task);
+			}
+		}
+		spin_unlock_irqrestore(&RWSEM_SPIN_LOCK, flags);
+		put_task_struct(task);
+	}
 }
 
 static inline void add_inherit_types(struct task_struct *task, int type)
@@ -1893,6 +1961,8 @@ static bool binder_start_turbo_inherit(struct task_struct *from,
 		from_turbo_data = get_task_turbo_t(from);
 		ret = start_turbo_inherit(to, BINDER_INHERIT,
 					from_turbo_data->inherit_cnt);
+		if (ret)
+			set_scheduler_tuning(to);
 		trace_turbo_inherit_start(from, to);
 	}
 done:
@@ -1902,7 +1972,8 @@ done:
 static void binder_stop_turbo_inherit(struct task_struct *p)
 {
 	if (is_inherit_turbo(p, BINDER_INHERIT)) {
-		stop_turbo_inherit(p, BINDER_INHERIT);
+		if (stop_turbo_inherit(p, BINDER_INHERIT))
+			unset_scheduler_tuning(p);
 		trace_turbo_inherit_end(p);
 	}
 }
