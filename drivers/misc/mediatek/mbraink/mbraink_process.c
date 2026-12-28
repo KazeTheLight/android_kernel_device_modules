@@ -823,7 +823,7 @@ static void mbraink_sched_process_exit(void *data, struct task_struct *t,
 	}
 }
 
-static int is_monitor_binder_process(unsigned short pid)
+static int __maybe_unused is_monitor_binder_process(unsigned short pid)
 {
 	int ret = 0, index = 0;
 	unsigned short monitor_process_count = 0;
@@ -848,6 +848,8 @@ static int is_monitor_binder_process(unsigned short pid)
 	return ret;
 }
 
+/* Reads the structures of the C binder; the Rust binder passes something else. */
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static void mbraink_binder_transaction(void *data,
 					bool reply,
 					struct binder_transaction *t,
@@ -927,6 +929,7 @@ static void mbraink_binder_transaction(void *data,
 	}
 	spin_unlock_irqrestore(&binder_trace_lock, flags);
 }
+#endif
 
 #if IS_ENABLED(CONFIG_ANDROID_VENDOR_HOOKS)
 static void mbraink_trace_android_vh_cpufreq_acct_update_power(void *data,
@@ -967,7 +970,9 @@ struct tracepoints_table {
 static struct tracepoints_table mbraink_tracepoints[] = {
 {.name = "sched_process_fork", .func = mbraink_sched_process_fork, .tp = NULL},
 {.name = "sched_process_exit", .func = mbraink_sched_process_exit, .tp = NULL},
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 {.name = "binder_transaction", .func = mbraink_binder_transaction, .tp = NULL},
+#endif
 #if IS_ENABLED(CONFIG_ANDROID_VENDOR_HOOKS)
 	{.name = "android_vh_cpufreq_acct_update_power",
 	.func = mbraink_trace_android_vh_cpufreq_acct_update_power, .tp = NULL},
