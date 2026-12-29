@@ -332,10 +332,10 @@ static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
 			ufs_mtk_crypto_enable(hba);
 
 		if (host->caps & UFS_MTK_CAP_DISABLE_AH8) {
-			spin_lock_irqsave(hba->host->host_lock, flags);
+			spin_lock_irqsave(&hba->host->host_lock, flags);
 			ufshcd_writel(hba, 0,
 				      REG_AUTO_HIBERNATE_IDLE_TIMER);
-			spin_unlock_irqrestore(hba->host->host_lock,
+			spin_unlock_irqrestore(&hba->host->host_lock,
 					       flags);
 
 			hba->capabilities &= ~MASK_AUTO_HIBERN8_SUPPORT;
@@ -1014,7 +1014,7 @@ bool ufs_mtk_perf_heurisic_if_allow_cmd(struct ufs_hba *hba, struct scsi_cmnd *c
 	if (!ufs_mtk_has_ufshci_perf_heuristic(hba))
 		return true;	/* Check rw commands only and allow all other commands. */
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 
 	tr_doorbell = ufshcd_readl(hba, REG_UTP_TRANSFER_REQ_DOOR_BELL);
 
@@ -1031,7 +1031,7 @@ bool ufs_mtk_perf_heurisic_if_allow_cmd(struct ufs_hba *hba, struct scsi_cmnd *c
 		} else {
 			if (cmd_type == WRITE_CMD) {
 				if (host->ufs_mtk_qcmd_r_cmd_cnt){
-					spin_unlock_irqrestore(hba->host->host_lock, flags);
+					spin_unlock_irqrestore(&hba->host->host_lock, flags);
 					dev_dbg(hba->dev,
 						"%s: write - %d, read - %d, cmdp - 0x%p, cmd - %d , outstanding - 0x%lx, doorbell - 0x%x\n",
 						__func__, host->ufs_mtk_qcmd_w_cmd_cnt, host->ufs_mtk_qcmd_r_cmd_cnt,
@@ -1042,7 +1042,7 @@ bool ufs_mtk_perf_heurisic_if_allow_cmd(struct ufs_hba *hba, struct scsi_cmnd *c
 				host->ufs_mtk_qcmd_w_cmd_cnt++;
 			} else {
 				if (host->ufs_mtk_qcmd_w_cmd_cnt) {
-					spin_unlock_irqrestore(hba->host->host_lock, flags);
+					spin_unlock_irqrestore(&hba->host->host_lock, flags);
 					dev_dbg(hba->dev,
 						"%s: write - %d, read - %d, cmdp - 0x%p, cmd - %d , outstanding - 0x%lx, doorbell - 0x%x\n",
 						__func__, host->ufs_mtk_qcmd_w_cmd_cnt, host->ufs_mtk_qcmd_r_cmd_cnt,
@@ -1053,7 +1053,7 @@ bool ufs_mtk_perf_heurisic_if_allow_cmd(struct ufs_hba *hba, struct scsi_cmnd *c
 			}
 		}
 	}
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	return true;
 }
@@ -1070,14 +1070,14 @@ static inline void ufs_mtk_perf_heurisic_req_done(struct ufs_hba *hba, struct sc
 
 	cmd_type = ufs_mtk_get_cmd_type(cmd);
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 
 	if (cmd_type == READ_CMD)
 		host->ufs_mtk_qcmd_r_cmd_cnt--;
 	else if (cmd_type == WRITE_CMD)
 		host->ufs_mtk_qcmd_w_cmd_cnt--;
 
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 }
 
 
@@ -1262,7 +1262,7 @@ static int ufshcd_wait_for_doorbell_clr(struct ufs_hba *hba,
 	ktime_t start;
 
 	ufshcd_hold(hba);
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	/*
 	 * Wait for all the outstanding tasks/transfer requests.
 	 * Verify by checking the doorbell registers are clear.
@@ -1280,7 +1280,7 @@ static int ufshcd_wait_for_doorbell_clr(struct ufs_hba *hba,
 			break;
 		}
 
-		spin_unlock_irqrestore(hba->host->host_lock, flags);
+		spin_unlock_irqrestore(&hba->host->host_lock, flags);
 		schedule();
 		if (ktime_to_us(ktime_sub(ktime_get(), start)) >
 		    wait_timeout_usint) {
@@ -1292,10 +1292,10 @@ static int ufshcd_wait_for_doorbell_clr(struct ufs_hba *hba,
 			 */
 			do_last_check = true;
 		}
-		spin_lock_irqsave(hba->host->host_lock, flags);
+		spin_lock_irqsave(&hba->host->host_lock, flags);
 	} while (tm_doorbell || tr_doorbell);
 
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	if (timeout) {
 		dev_info(hba->dev,
@@ -1352,17 +1352,17 @@ static void ufs_mtk_err_handler(struct work_struct *work)
 	int ret;
 
 	down(&hba->host_sem);
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	ufshcd_set_eh_in_progress(hba);
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	ufshcd_err_handling_prepare(hba);
 	/* Complete requests that have door-bell cleared by h/w */
 	ufshcd_complete_requests(hba, false);
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	//if (hba->ufshcd_state != UFSHCD_STATE_ERROR)
 	hba->ufshcd_state = UFSHCD_STATE_RESET;
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	ufshcd_wait_for_doorbell_clr(hba, DOORBELL_CLR_TOUT_US,
 					 2, 0);
@@ -1393,7 +1393,7 @@ static void ufs_mtk_err_handler(struct work_struct *work)
 	reqs_post = hba->outstanding_reqs;
 	WARN_ON((reqs_post & 0x7FFFFFFF) != 0);
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	ufshcd_clear_eh_in_progress(hba);
 
 	hba->ufshcd_state = UFSHCD_STATE_OPERATIONAL;
@@ -1403,7 +1403,7 @@ static void ufs_mtk_err_handler(struct work_struct *work)
 
 	host->read_write_hw_err = false;
 
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 	ufshcd_err_handling_unprepare(hba);
 	up(&hba->host_sem);
 	dev_info(hba->dev, "%s, error recovery done\n", __func__);
@@ -1442,9 +1442,9 @@ int ufs_mtk_check_upiu_error(struct ufs_hba *hba, struct ufshcd_lrb *lrbp, int i
 
 out:
 	if (result) {
-		spin_lock_irqsave(hba->host->host_lock, flags);
+		spin_lock_irqsave(&hba->host->host_lock, flags);
 		hba->errors = INT_FATAL_ERRORS;
-		spin_unlock_irqrestore(hba->host->host_lock, flags);
+		spin_unlock_irqrestore(&hba->host->host_lock, flags);
 		hba->silence_err_logs = true;
 		dev_err(hba->dev, "%s, mtk error observd result - %d, ocs - %d\n",
 			__func__, result, ocs);
@@ -1932,9 +1932,9 @@ static void ufs_mtk_setup_clk_gating(struct ufs_hba *hba)
 				ah_ms = ah_timer * scale_us[ah_scale] / 1000;
 		}
 
-		spin_lock_irqsave(hba->host->host_lock, flags);
+		spin_lock_irqsave(&hba->host->host_lock, flags);
 		hba->clk_gating.delay_ms = max(ah_ms, 10U);
-		spin_unlock_irqrestore(hba->host->host_lock, flags);
+		spin_unlock_irqrestore(&hba->host->host_lock, flags);
 	}
 }
 
@@ -2567,7 +2567,7 @@ static u32 ufs_mtk_pending_cmds(struct ufs_hba *hba)
 	struct scsi_device *sdev;
 	u32 pending = 0;
 
-	lockdep_assert_held(hba->host->host_lock);
+	lockdep_assert_held(&hba->host->host_lock);
 	__shost_for_each_device(sdev, hba->host)
 		pending += scsi_device_busy(sdev);
 
@@ -2585,7 +2585,7 @@ static int ufs_mtk_wait_for_doorbell_clr(struct ufs_hba *hba,
 	ktime_t start;
 
 	ufshcd_hold(hba);
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	/*
 	 * Wait for all the outstanding tasks/transfer requests.
 	 * Verify by checking the doorbell registers are clear.
@@ -2606,7 +2606,7 @@ static int ufs_mtk_wait_for_doorbell_clr(struct ufs_hba *hba,
 			break;
 		}
 
-		spin_unlock_irqrestore(hba->host->host_lock, flags);
+		spin_unlock_irqrestore(&hba->host->host_lock, flags);
 		io_schedule_timeout(msecs_to_jiffies(20));
 		if (ktime_to_us(ktime_sub(ktime_get(), start)) >
 		    wait_timeout_us) {
@@ -2618,11 +2618,11 @@ static int ufs_mtk_wait_for_doorbell_clr(struct ufs_hba *hba,
 			 */
 			do_last_check = true;
 		}
-		spin_lock_irqsave(hba->host->host_lock, flags);
+		spin_lock_irqsave(&hba->host->host_lock, flags);
 	} while (tm_doorbell || tr_pending);
 
 out:
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 	if (timeout) {
 		dev_err(hba->dev,
 			"%s: timedout waiting for doorbell to clear (tm=0x%x, tr=0x%x)\n",
@@ -2771,12 +2771,12 @@ void ufs_mtk_dynamic_clock_scaling(struct ufs_hba *hba, int mode)
 				scale_allow);
 
 		if (scale_allow) {
-			spin_lock_irqsave(hba->host->host_lock, flags);
+			spin_lock_irqsave(&hba->host->host_lock, flags);
 			if (hba->clk_scaling.is_suspended) {
 				scale_resume = true;
 				hba->clk_scaling.is_suspended = false;
 			}
-			spin_unlock_irqrestore(hba->host->host_lock, flags);
+			spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 			if (scale_resume)
 				devfreq_resume_device(hba->devfreq);
@@ -2790,13 +2790,13 @@ void ufs_mtk_dynamic_clock_scaling(struct ufs_hba *hba, int mode)
 		if (!is_forced) {
 			if (scale_allow) {
 				hba->caps &= ~UFSHCD_CAP_CLK_SCALING;
-				spin_lock_irqsave(hba->host->host_lock, flags);
+				spin_lock_irqsave(&hba->host->host_lock, flags);
 				if (!hba->clk_scaling.is_suspended) {
 					scale_suspend = true;
 					hba->clk_scaling.is_suspended = true;
 					hba->clk_scaling.window_start_t = 0;
 				}
-				spin_unlock_irqrestore(hba->host->host_lock, flags);
+				spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 				if (scale_suspend)
 					devfreq_suspend_device(hba->devfreq);
@@ -3292,9 +3292,9 @@ int ufs_mtk_auto_hibern8_disable(struct ufs_hba *hba)
 	int ret;
 
 	/* disable auto-hibern8 */
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	ufshcd_writel(hba, 0, REG_AUTO_HIBERNATE_IDLE_TIMER);
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	/* wait host return to idle state when auto-hibern8 off */
 	ufs_mtk_wait_idle_state(hba, 5);
@@ -3303,11 +3303,11 @@ int ufs_mtk_auto_hibern8_disable(struct ufs_hba *hba)
 	if (ret) {
 		dev_warn(hba->dev, "exit h8 state fail, ret=%d\n", ret);
 
-		spin_lock_irqsave(hba->host->host_lock, flags);
+		spin_lock_irqsave(&hba->host->host_lock, flags);
 		hba->force_reset = true;
 		hba->ufshcd_state = UFSHCD_STATE_EH_SCHEDULED_FATAL;
 		schedule_work(&hba->eh_work);
-		spin_unlock_irqrestore(hba->host->host_lock, flags);
+		spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 		/* trigger error handler and break suspend */
 		ret = -EBUSY;

@@ -49,14 +49,14 @@ static int charger_scsi_read_partition(struct scsi_device *sdev, void *buf, uint
 	};
 	unsigned long flags = 0;
 
-	spin_lock_irqsave(sdev->host->host_lock, flags);
+	spin_lock_irqsave(&sdev->host->host_lock, flags);
 	ret = scsi_device_get(sdev);
 	if (!ret && !scsi_device_online(sdev)) {
 		ret = -ENODEV;
 		scsi_device_put(sdev);
 		pr_err("[charger] %s get device fail\n", __func__);
 	}
-	spin_unlock_irqrestore(sdev->host->host_lock, flags);
+	spin_unlock_irqrestore(&sdev->host->host_lock, flags);
 	if (ret) {
                 pr_err("[charger] %s 2\n", __func__);
 		return ret;
@@ -94,14 +94,14 @@ static int charger_scsi_write_partition(struct scsi_device *sdev, void *buf, uin
 	};
 	unsigned long flags = 0;
 
-	spin_lock_irqsave(sdev->host->host_lock, flags);
+	spin_lock_irqsave(&sdev->host->host_lock, flags);
 	ret = scsi_device_get(sdev);
 	if (!ret && !scsi_device_online(sdev)) {
 		ret = -ENODEV;
 		scsi_device_put(sdev);
 		pr_err("[charger] %s get device fail\n", __func__);
 	}
-	spin_unlock_irqrestore(sdev->host->host_lock, flags);
+	spin_unlock_irqrestore(&sdev->host->host_lock, flags);
 
 	if (ret) {
                 pr_err("[charger] %s get scsi fail\n", __func__);

@@ -226,7 +226,7 @@ static void ufshid_auto_hibern8_enable(struct ufshid_dev *hid,
 	ufsf_scsi_block_requests(hba);
 	/* wait for all the outstanding requests to finish */
 	ufsf_wait_for_doorbell_clr(hba, U64_MAX);
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 
 	reg = ufshcd_readl(hba, REG_AUTO_HIBERNATE_IDLE_TIMER);
 	INFO_MSG("ahit-reg 0x%X", reg);
@@ -260,7 +260,7 @@ static void ufshid_auto_hibern8_enable(struct ufshid_dev *hid,
 			 hid->is_auto_enabled);
 	}
 
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 	ufsf_scsi_unblock_requests(hba);
 	up_write(&hba->clk_scaling_lock);
 	ufshcd_release(hba);
@@ -282,12 +282,12 @@ static void ufshid_block_enter_suspend(struct ufshid_dev *hid)
 	pm_runtime_get_sync(hba->dev);
 	ufshcd_hold(hba);
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	HID_DEBUG(hid,
 		  "dev->power.usage_count %d hba->clk_gating.active_reqs %d",
 		  atomic_read(&hba->dev->power.usage_count),
 		  hba->clk_gating.active_reqs);
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 }
 
 /*
@@ -377,12 +377,12 @@ static void ufshid_allow_enter_suspend(struct ufshid_dev *hid)
 	pm_runtime_mark_last_busy(hba->dev);
 	pm_runtime_put_noidle(hba->dev);
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	HID_DEBUG(hid,
 		  "dev->power.usage_count %d hba->clk_gating.active_reqs %d",
 		  atomic_read(&hba->dev->power.usage_count),
 		  hba->clk_gating.active_reqs);
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 }
 
 /*
@@ -420,14 +420,14 @@ static void ufshid_print_hid_info(struct ufshid_dev *hid)
 	struct ufs_hba *hba = hid->ufsf->hba;
 	unsigned long flags;
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	HID_DEBUG(hid, "r_cnt %llu w_cnt %llu r_sectors %llu w_sectors %llu "
 		  "w_query_cnt %llu\n", hid->read_cnt, hid->write_cnt,
 		  hid->read_sec, hid->write_sec, hid->write_query_cnt);
 
 	hid->read_cnt = hid->write_cnt = hid->read_sec = hid->write_sec = 0;
 	hid->write_query_cnt = 0;
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 }
 
 /*

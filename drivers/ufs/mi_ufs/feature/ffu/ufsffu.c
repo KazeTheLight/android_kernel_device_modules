@@ -172,14 +172,14 @@ static int ufs_scsi_write_partition(struct scsi_device *sdev, void *buf, uint32_
 	unsigned long flags = 0;
 	hba = shost_priv(sdev->host);
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	ret = scsi_device_get(sdev);
 	if (!ret && !scsi_device_online(sdev)) {
 		ret = -ENODEV;
 		scsi_device_put(sdev);
 		pr_err("get device fail\n");
 	}
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	if (ret)
 		return ret;
@@ -209,7 +209,7 @@ static int ufs_scsi_write_partition(struct scsi_device *sdev, void *buf, uint32_
 		pr_err("[ufs_ffu] write error %d\n", ret);
 	}
 
-	sdev_printk(KERN_ERR, sdev, "sense key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)sshdr.asc, (int)sshdr.ascq);
+	sdev_printk(KERN_ERR, sdev, "sense key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)scsi_sense_asc(&sshdr), (int)scsi_sense_ascq(&sshdr));
 	scsi_device_put(sdev);
 	hba->host->eh_noresume = 0;
 	return ret;
@@ -262,14 +262,14 @@ static int ufs_scsi_read_partition(struct scsi_device *sdev, void *buf, uint32_t
 
 	hba = shost_priv(sdev->host);
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	ret = scsi_device_get(sdev);
 	if (!ret && !scsi_device_online(sdev)) {
 		ret = -ENODEV;
 		scsi_device_put(sdev);
 		pr_err("get device fail\n");
 	}
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	if (ret)
 		return ret;
@@ -299,7 +299,7 @@ static int ufs_scsi_read_partition(struct scsi_device *sdev, void *buf, uint32_t
 		pr_err("[ufs_ffu] read error %d\n", ret);
 	}
 
-	sdev_printk(KERN_ERR, sdev, "sense key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)sshdr.asc, (int)sshdr.ascq);
+	sdev_printk(KERN_ERR, sdev, "sense key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)scsi_sense_asc(&sshdr), (int)scsi_sense_ascq(&sshdr));
 	scsi_device_put(sdev);
 	hba->host->eh_noresume = 0;
 	return ret;
@@ -533,14 +533,14 @@ static int ufs_scsi_write_buf(struct scsi_device *sdev, uint8_t *buf, uint8_t mo
 
 	hba = shost_priv(sdev->host);
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	ret = scsi_device_get(sdev);
 	if (!ret && !scsi_device_online(sdev)) {
 		ret = -ENODEV;
 		scsi_device_put(sdev);
 		pr_err("get device fail\n");
 	}
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	if (ret)
 		return ret;
@@ -565,7 +565,7 @@ static int ufs_scsi_write_buf(struct scsi_device *sdev, uint8_t *buf, uint8_t mo
 	}
 
 	/*check sense key*/
-	sdev_printk(KERN_ERR, sdev, "sense key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)sshdr.asc, (int)sshdr.ascq);
+	sdev_printk(KERN_ERR, sdev, "sense key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)scsi_sense_asc(&sshdr), (int)scsi_sense_ascq(&sshdr));
 
 	/* for some devices, device can't response to host after write buffer.
 	ret = ufshcd_query_attr(hba, UPIU_QUERY_OPCODE_READ_ATTR,

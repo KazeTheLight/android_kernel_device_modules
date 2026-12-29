@@ -3051,7 +3051,7 @@ static int ufs_mtk_program_key(struct ufs_hba *hba,
 	if (cfg->config_enable == 0)
 		gie_para |= 0x01;
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 
 	/* init ufs crypto IP for program key by first 8B */
 	ufs_mtk_hie_cfg_smc(res, gie_para,
@@ -3065,7 +3065,7 @@ static int ufs_mtk_program_key(struct ufs_hba *hba,
 			le32_to_cpu(cfg->reg_val[i + 2]));
 	}
 
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 	return 0;
 }
 #endif

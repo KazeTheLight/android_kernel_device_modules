@@ -104,13 +104,13 @@ void ufscld_block_enter_suspend(struct ufscld_dev *cld)
 	cld->block_suspend = true;
 	ufshcd_rpm_get_sync(hba);
 	ufshcd_hold(hba);
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	CLD_DEBUG(cld,
 		"dev->power.usage_count %d sdev_ufs_device->sdev_gendev.power.usage_count %d hba->clk_gating.active_reqs %d",
 		atomic_read(&hba->dev->power.usage_count),
 		atomic_read(&hba->ufs_device_wlun->sdev_gendev.power.usage_count),
 		hba->clk_gating.active_reqs);
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 }
 void ufscld_allow_enter_suspend(struct ufscld_dev *cld)
 {
@@ -121,13 +121,13 @@ void ufscld_allow_enter_suspend(struct ufscld_dev *cld)
 	cld->block_suspend = false;
 	ufshcd_release(hba);
 	ufshcd_rpm_put_noidle(hba);
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	CLD_DEBUG(cld,
 		"dev->power.usage_count %d sdev_ufs_device->sdev_gendev.power.usage_count %d hba->clk_gating.active_reqs %d",
 		atomic_read(&hba->dev->power.usage_count),
 		atomic_read(&hba->ufs_device_wlun->sdev_gendev.power.usage_count),
 		hba->clk_gating.active_reqs);
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 }
 int ufscld_get_frag_level(struct ufscld_dev *cld, int *frag_level)
 {

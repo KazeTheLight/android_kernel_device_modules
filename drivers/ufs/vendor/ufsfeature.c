@@ -413,15 +413,15 @@ inline int ufsf_get_scsi_device(struct ufs_hba *hba, struct scsi_device *sdev)
 	unsigned long flags;
 	int ret;
 
-	spin_lock_irqsave(hba->host->host_lock, flags);
+	spin_lock_irqsave(&hba->host->host_lock, flags);
 	ret = scsi_device_get(sdev);
 	if (!ret && !scsi_device_online(sdev)) {
-		spin_unlock_irqrestore(hba->host->host_lock, flags);
+		spin_unlock_irqrestore(&hba->host->host_lock, flags);
 		scsi_device_put(sdev);
 		ERR_MSG("scsi_device_get failed.(%d)", ret);
 		return -ENODEV;
 	}
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
+	spin_unlock_irqrestore(&hba->host->host_lock, flags);
 
 	return ret;
 }
@@ -551,9 +551,9 @@ inline void ufsf_reset_host(struct ufsf_feature *ufsf)
 	 *  - when ufshcd_is_link_off() is true in ufshcd_resume()
 	 *  - when ufshcd_vops_suspend() fails in ufshcd_suspend()
 	 */
-	spin_lock_irqsave(host->host_lock, flags);
+	spin_lock_irqsave(&host->host_lock, flags);
 	eh_flags = ufshcd_eh_in_progress(hba);
-	spin_unlock_irqrestore(host->host_lock, flags);
+	spin_unlock_irqrestore(&host->host_lock, flags);
 	if (!eh_flags)
 		return;
 
@@ -706,9 +706,9 @@ static void ufsf_reset_wait_work_handler(struct work_struct *work)
 	 */
 	flush_work(&hba->eh_work);
 
-	spin_lock_irqsave(host->host_lock, flags);
+	spin_lock_irqsave(&host->host_lock, flags);
 	ufshcd_state = hba->ufshcd_state;
-	spin_unlock_irqrestore(host->host_lock, flags);
+	spin_unlock_irqrestore(&host->host_lock, flags);
 
 	if (ufshcd_state == UFSHCD_STATE_OPERATIONAL)
 		ufsf_reset(ufsf);
