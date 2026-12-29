@@ -115,7 +115,8 @@ static bool drain_push(struct rq *rq, struct rq_flags *rf,
 	if (task_rq(p) != rq || !drain_must_leave(rq, p))
 		goto out;
 
-	dest_cpu = select_fallback_rq(cpu_of(rq), p);
+	/* select_fallback_rq() takes the rq lock, which is already held. */
+	dest_cpu = __select_fallback_rq(cpu_of(rq), p);
 	if (dest_cpu == cpu_of(rq)) {
 		moved = false;
 		goto out;

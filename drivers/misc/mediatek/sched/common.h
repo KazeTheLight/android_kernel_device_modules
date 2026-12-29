@@ -26,7 +26,7 @@ static inline bool mtk_task_on_rq_active(const struct task_struct *p)
 static inline bool mtk_task_migratable(const struct task_struct *p)
 {
 	/* No printk here: the callers hold a runqueue lock. */
-	return !READ_ONCE(p->blocked_on.lock) && mtk_task_on_rq_active(p);
+	return !READ_ONCE(p->blocked_on) && mtk_task_on_rq_active(p);
 }
 
 #define GEAR_HINT_UNSET -1
