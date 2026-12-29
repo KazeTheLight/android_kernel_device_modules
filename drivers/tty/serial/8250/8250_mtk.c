@@ -3020,8 +3020,10 @@ static int mtk8250_probe(struct platform_device *pdev)
 	writel(0x0, uart.port.membase +
 			(MTK_UART_RATE_FIX << uart.port.regshift));
 
-	err = serial8250_register_8250_port(&uart);
+	data->port = serial8250_register_8250_port(&uart);
+	err = PTR_ERR_OR_ZERO(data->port);
 	if (err < 0) {
+		data->port = NULL;
 		pr_info("probe: err: %d: serial8250 register 8250 port fail!!!", err);
 		goto err_pm_disable;
 	}
