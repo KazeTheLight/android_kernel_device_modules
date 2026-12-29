@@ -2976,7 +2976,7 @@ static int real_temp_get(struct bq_fg_chip *gm,
 		*val = gm->rtbat;
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3020,7 +3020,7 @@ static int fastcharge_mode_set(struct bq_fg_chip *gm,
 {
 	if (gm)
 		fg_set_fastcharge_mode(gm, !!val);
-	fg_err("%s %d\n", __func__, val);
+	fg_dbg("%s %d\n", __func__, val);
 	return 0;
 }
 
@@ -3042,7 +3042,7 @@ static int monitor_delay_set(struct bq_fg_chip *gm,
 {
 	if (gm)
 		gm->monitor_delay = val;
-	fg_err("%s %d\n", __func__, val);
+	fg_dbg("%s %d\n", __func__, val);
 	return 0;
 }
 
@@ -3112,7 +3112,7 @@ static int capacity_raw_get(struct bq_fg_chip *gm,
 		*val = gm->raw_soc;
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3184,7 +3184,7 @@ static int authentic_get(struct bq_fg_chip *gm,
 		*val = gm->authenticate;
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3252,7 +3252,7 @@ static int charge_done_get(struct bq_fg_chip *gm,
 		*val = gm->batt_fc;
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3331,7 +3331,7 @@ static int bms_slave_connect_error_get(struct bq_fg_chip *gm,
 		*val = gpio_get_value(gm->slave_connect_gpio);
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3343,7 +3343,7 @@ static int cell_supplier_get(struct bq_fg_chip *gm,
 		*val = gm->cell_supplier;
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3355,7 +3355,7 @@ static int adapting_power_get(struct bq_fg_chip *gm,
 		*val = gm->adapting_power;
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3486,7 +3486,7 @@ static int i2c_error_count_get(struct bq_fg_chip *gm,
 		*val = gm->i2c_error_count;
 	else
 		*val = 0;
-	fg_err("%s %d\n", __func__, *val);
+	fg_dbg("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -3745,7 +3745,7 @@ int isc_alert_level_get(struct bq_fg_chip *gm,
 		return ret;
 	}
 	*val = isc_alert_level;
-	fg_err("%s:now isc:%d.\n", __func__, *val);
+	fg_dbg("%s:now isc:%d.\n", __func__, *val);
 	return ret;
 }
 
@@ -3770,7 +3770,7 @@ int soa_alert_level_get(struct bq_fg_chip *gm,
 		return ret;
 	}
 	*val = soa_alert_level;
-	fg_err("%s:now soa:%d.\n", __func__, *val);
+	fg_dbg("%s:now soa:%d.\n", __func__, *val);
 	return ret;
 }
 
@@ -4024,7 +4024,7 @@ static int fg_get_property(struct power_supply *psy, enum power_supply_property 
 					bq->extreme_cold_temp = 0;
 			}
 		}
-		fg_info("%s update tbat=%d, extreme_cold_temp = %d\n", bq->log_tag, bq->tbat, bq->extreme_cold_temp);
+		fg_dbg("%s update tbat=%d, extreme_cold_temp = %d\n", bq->log_tag, bq->tbat, bq->extreme_cold_temp);
 		val->intval = bq->tbat - bq->extreme_cold_temp;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:

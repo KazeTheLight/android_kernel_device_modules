@@ -1171,7 +1171,7 @@ static int instant_current(struct mtk_gauge *gauge, int *val,
 	r_fg_value = gauge->hw_status.r_fg_value;
 	car_tune_value = gauge->gm->fg_cust_data.car_tune_value;
 
-	pr_info("%s: cic_idx:%d\n", __func__, cic_idx);
+	pr_debug("%s: cic_idx:%d\n", __func__, cic_idx);
 	switch (cic_idx) {
 	case MT6375_GAUGE_CIC1:
 		dist_reg = RG_FGADC_CUR_CON0;

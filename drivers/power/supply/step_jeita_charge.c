@@ -50,7 +50,7 @@ static void get_index(struct step_jeita_cfg0 *cfg, int fallback_hyst, int forwar
 {
 	int new_index = 0, i = 0;
 
-	chr_err("%s: value = %d, index[0] = %d, index[1] = %d\n", __func__, value, index[0], index[1]);
+	chr_debug("%s: value = %d, index[0] = %d, index[1] = %d\n", __func__, value, index[0], index[1]);
 
 	if (value < cfg[0].low_threshold) {
 		index[0] = index[1] = 0;
@@ -81,7 +81,7 @@ static void get_index(struct step_jeita_cfg0 *cfg, int fallback_hyst, int forwar
 		index[0] = new_index;
 	}
 
-	chr_err("%s: value = %d, index[0] = %d, index[1] = %d, new_index = %d\n", __func__, value, index[0], index[1], new_index);
+	chr_debug("%s: value = %d, index[0] = %d, index[1] = %d, new_index = %d\n", __func__, value, index[0], index[1], new_index);
 	return;
 }
 
@@ -277,7 +277,7 @@ static void monitor_typec_acceleration_of_con_temp(int con_temp, int* con_temp_a
 	// con_temp_acceleration will be negative when temp down fast
 	*con_temp_acceleration = (temp_interval / 10 * 1000) / elapsed_time;
 	last_time = current_time;
-	chr_err("temp acceleration is %d\n", *con_temp_acceleration);
+	chr_debug("temp acceleration is %d\n", *con_temp_acceleration);
 }
 
 static void monitor_short_typec_acceleration_of_con_temp(int con_temp, int* con_temp_acceleration)
@@ -322,7 +322,7 @@ static void monitor_short_typec_acceleration_of_con_temp(int con_temp, int* con_
 	// con_temp_acceleration will be negative when temp down fast
 	*con_temp_acceleration = (temp_interval / 10 * 1000) / elapsed_time;
 	last_time = current_time;
-	chr_err("temp acceleration is %d\n", *con_temp_acceleration);
+	chr_debug("temp acceleration is %d\n", *con_temp_acceleration);
 }
 
 static void monitor_usb_otg_burn(struct work_struct *work)
@@ -634,7 +634,7 @@ static void monitor_typec_burn(struct work_struct *work)
 	}
 	monitor_typec_acceleration_of_con_temp(type_temp, &con_temp_acceleration);
 
-	mca_log_err("typec_temp=%d-%d fit_temp=%d, otg_enable=%d, status:%d,%d,%d,%d\n",
+	mca_log_debug("typec_temp=%d-%d fit_temp=%d, otg_enable=%d, status:%d,%d,%d,%d\n",
                 type_temp, sub_temp, fitting_board_temp, info->otg_enable, info->typec_burn,
 		info->typec_burn_status, con_temp_acceleration, info->wd0_burn_status);
 
@@ -737,7 +737,7 @@ static void short_monitor_typec_burn(struct work_struct *work)
 	}
 	monitor_short_typec_acceleration_of_con_temp(type_temp1, &con_temp_acceleration);
 
-	mca_log_err("typec_temp=%d-%d fit_temp=%d, otg_enable=%d, status:%d,%d,%d,%d\n",
+	mca_log_debug("typec_temp=%d-%d fit_temp=%d, otg_enable=%d, status:%d,%d,%d,%d\n",
                 	type_temp1, sub_temp1, fitting_board_temp, info->otg_enable, info->short_typec_burn,
 		info->short_typec_burn_status, con_temp_acceleration, info->wd0_burn_status);
 
@@ -820,7 +820,7 @@ static void handle_jeita_charge(struct mtk_charger *info)
 		info->high_temp_rec_soc = info->soc;
 		chr_err("high temp recharging high_temp_rec_soc=%d\n",  info->high_temp_rec_soc);
 	}
-	chr_err("jeita_fv=%d\n", info->jeita_fv_cfg[info->jeita_chg_index[0]].value);
+	chr_debug("jeita_fv=%d\n", info->jeita_fv_cfg[info->jeita_chg_index[0]].value);
 	if (jeita_vbat_low) {
 		if (info->vbat_now < (info->jeita_fcc_cfg[info->jeita_chg_index[0]].extra_threshold + 50)) {
 			info->jeita_chg_fcc = info->jeita_fcc_cfg[info->jeita_chg_index[0]].low_value;
@@ -851,7 +851,7 @@ static void handle_jeita_charge(struct mtk_charger *info)
 #endif
 
 	if (is_between(info->jeita_fcc_cfg[0].low_threshold, info->jeita_fcc_cfg[info->step_jeita_tuple_count - 1].high_threshold, info->temp_now) && !info->input_suspend && !info->typec_burn && !info->short_typec_burn && info->bms_i2c_error_count < 10)
-        chr_err("handle_jeita_charge index = %d,jeita_chg_fcc = %d", info->jeita_chg_index[0], info->jeita_chg_fcc);
+        chr_debug("handle_jeita_charge index = %d,jeita_chg_fcc = %d", info->jeita_chg_index[0], info->jeita_chg_fcc);
 
 	if(info->bms_i2c_error_count >= 10 || info->slave_bms_i2c_error_count >= 10)
 	{
@@ -878,7 +878,7 @@ static void handle_jeita_charge(struct mtk_charger *info)
 			vote(info->fcc_votable, FG_I2C_VOTER, false, 0);
 			vote(info->icl_votable, FG_I2C_VOTER, false, 0);
 		}
-		mca_log_err("isEffective: %d\n", isEffective);
+		mca_log_debug("isEffective: %d\n", isEffective);
 	}
 	return;
 }
@@ -938,7 +938,7 @@ static void handle_step_charge(struct mtk_charger *info)
 			info->step_chg_fcc = info->step_chg_cfg[info->step_chg_index[0]].value;
 	}
 
-	mca_log_err("handle_step_charge vbat=%d, index=%d, step_chg_fcc=%d\n", info->vbat_now, info->step_chg_index[0], info->step_chg_fcc);
+	mca_log_debug("handle_step_charge vbat=%d, index=%d, step_chg_fcc=%d\n", info->vbat_now, info->step_chg_index[0], info->step_chg_fcc);
 	return;
 }
 
@@ -1011,7 +1011,7 @@ static void monitor_thermal_limit(struct mtk_charger *info)
 		vote(info->fcc_votable, THERMAL_VOTER, true, info->thermal_limit[1][thermal_level]);
 		break;
 	default:
-		chr_err("not support psy_type to check charger parameters");
+		chr_debug("not support psy_type to check charger parameters");
 	}
 	// if (info->last_thermal_level == 15 && thermal_level < 15) {
 	// 	chr_err("[CHARGE_LOOP] disable TE\n");
@@ -1520,9 +1520,9 @@ static void battery_check_full(struct mtk_charger *info)
 		}
 	}
 
-	mca_log_err("%s diff_fv_val = %d, iterm = %d, iterm_effective = %d, fv_effective = %d, full_count = %d, info->eoc_count=%d\n", __func__,
+	mca_log_debug("%s diff_fv_val = %d, iterm = %d, iterm_effective = %d, fv_effective = %d, full_count = %d, info->eoc_count=%d\n", __func__,
 		info->diff_fv_val, iterm, iterm_effective, fv_effective, full_count, info->eoc_count);
-	chr_err("%s current stat : [%d %d %d]\n", __func__, info->vbat_now_master, info->current_now_m, info->bbc_charge_done);
+	chr_debug("%s current stat : [%d %d %d]\n", __func__, info->vbat_now_master, info->current_now_m, info->bbc_charge_done);
 
 #ifdef CONFIG_SUPPORT_DUAL_BATTERY
 	if (!info->charge_full_m) {
@@ -1608,7 +1608,7 @@ static void slave_battery_check_full(struct mtk_charger *info)
 
 	mca_log_err("%s diff_fv_val = %d, slave_iterm = %d, iterm_effective = %d, fv_effective = %d, full_count = %d, info->eoc_count=%d\n", __func__,
 		info->diff_fv_val, slave_iterm, iterm_effective, fv_effective, full_count, info->eoc_count_s);
-	chr_err("%s current stat : [%d %d %d]\n", __func__, info->vbat_now_slave, info->current_now_s, info->bbc_charge_done);
+	chr_debug("%s current stat : [%d %d %d]\n", __func__, info->vbat_now_slave, info->current_now_s, info->bbc_charge_done);
 
 	if (!info->charge_full_s) {
 		if (info->ffc_enable) {
@@ -1781,12 +1781,14 @@ static void check_dfx_param_data(struct mtk_charger *info)
 
 	if (!info->cp_master) {
 		info->cp_master = get_charger_by_name("cp_master");
-		chr_err("failed to get master cp charger\n");
+		if (!info->cp_master)
+			chr_err("failed to get master cp charger\n");
 	}
 
 	if (!info->cp_slave) {
 		info->cp_slave = get_charger_by_name("cp_slave");
-		chr_err("failed to get slave cp charger\n");
+		if (!info->cp_slave)
+			chr_debug("failed to get slave cp charger\n");
 	}
 
 	ret = power_supply_get_property(info->bms_psy, POWER_SUPPLY_PROP_CAPACITY, &pval);
@@ -1958,18 +1960,20 @@ static void check_charge_data(struct mtk_charger *info)
 		bm = power_supply_get_drvdata(info->battery_psy);
 		battery_drvdata = bm->gm1;
 		info->smart_chg = battery_drvdata->smart_chg;
-		chr_err("[XMCHG_MONITOR] set mtk_charger smart_chg done!\n");
+		chr_debug("[XMCHG_MONITOR] set mtk_charger smart_chg done!\n");
 	}
 
 	if (!info->cp_master) {
 		info->cp_master = get_charger_by_name("cp_master");
-		chr_err("failed to get master cp charger\n");
+		if (!info->cp_master)
+			chr_err("failed to get master cp charger\n");
 		// return;
 	}
 
 	if (!info->cp_slave) {
 		info->cp_slave = get_charger_by_name("cp_slave");
-		chr_err("failed to get slave cp charger\n");
+		if (!info->cp_slave)
+			chr_debug("failed to get slave cp charger\n");
 		//return;
 	}
 
@@ -1995,7 +1999,8 @@ static void check_charge_data(struct mtk_charger *info)
 
 	if (!info->load_switch_dev) {
 		info->load_switch_dev = get_charger_by_name("load_switch");
-		chr_err("failed to get load switch dev\n");
+		if (!info->load_switch_dev)
+			chr_debug("failed to get load switch dev\n");
 	}
 
 	charger_dev_is_enabled(info->chg1_dev, &info->bbc_charge_enable);
@@ -2139,7 +2144,7 @@ static void check_charge_data(struct mtk_charger *info)
 		info->supplementary_electricity = false;
 	}
 
-	chr_err("diff_fv_val:%d, and will clear diff_fv_val as 0\n", info->diff_fv_val);
+	chr_debug("diff_fv_val:%d, and will clear diff_fv_val as 0\n", info->diff_fv_val);
 	info->diff_fv_val = 0;
 
 	/* FFC fv cyc */
@@ -2522,7 +2527,7 @@ static void update_dfx_cyclial_report(struct mtk_charger *info)
 		}
 	}
 
-	chr_err("%s: single_type=0x%x, cyclial_type=0x%x, fake_type=0x%x\n",
+	chr_debug("%s: single_type=0x%x, cyclial_type=0x%x, fake_type=0x%x\n",
 		__func__, info->dfx_single_report_type, info->dfx_cyclial_report_type, info->dfx_fake_report_type);
 }
 
@@ -2998,7 +3003,7 @@ static void smart_chg_handle_sensing_chg(struct mtk_charger *info)
 	}
 
 _sensing_chg_quit:
-	chr_err("%s act[%d->%d] scene[%d %d] post[%d] tbd[%d] sic[%d %d %d %d %d %d] lvl[%d]\n", __func__,
+	chr_debug("%s act[%d->%d] scene[%d %d] post[%d] tbd[%d] sic[%d %d %d %d %d %d] lvl[%d]\n", __func__,
 			info->smart_chg[SMART_CHG_SENSING_CHG].active_status, active_stat,
 			info->screen_status, scene, posture_st, info->board_temp,
 			info->sic_mode_setter, sic_mode, info->smart_sic_mode, info->tmp_sic_mode, info->tmp_sic_mode_chg,
@@ -3167,7 +3172,7 @@ static void smart_chg_handle_bypass_chg(struct mtk_charger *info)
 	}
 
 _bypass_chg_quit:
-	mca_log_err("bypass[%d->%d] soc[%d %d %d] fcc[%d %d %d %d] scene[%d %d] tboard[%d].\n",
+	mca_log_debug("bypass[%d->%d] soc[%d %d %d] fcc[%d %d %d %d] scene[%d %d] tboard[%d].\n",
 			info->smart_bypass_mode, bypass_mode, info->soc, info->smart_bypass_entry_soc, info->smart_bypass_exit_soc,
 			curr_lmt, info->smart_bypass_fcc, get_client_vote(info->fcc_votable, SMART_BYPASS_VOTE), get_effective_result(info->fcc_votable),
 			info->screen_status, info->scene, board_temp);
@@ -3224,7 +3229,7 @@ static void monitor_slave_connector(struct mtk_charger *info)
 
 	if (gpio_val == 1 || adc_val >= 1400 || fg_chip_ok == 0 || slave_fg_chip_ok == 0)
 		conn_ok = false;
-	mca_log_err("conn_ok:%d, adc:%d, gpio:%d, fg_chip_ok:%d, %d\n", conn_ok,
+	mca_log_debug("conn_ok:%d, adc:%d, gpio:%d, fg_chip_ok:%d, %d\n", conn_ok,
 				adc_val, gpio_val, fg_chip_ok, slave_fg_chip_ok);
 
 	if(!conn_ok && !info->slave_connector_abnormal)
@@ -3353,7 +3358,7 @@ static void monitor_fv_descent(struct mtk_charger *info)
 				chr_err("[%s] cancel fv vote reduce cv 10 mv:%d\n", __func__, isEffective);
 			}
 		}
-		chr_err("[%s][%d]  fv_vote[%d,%d,%d], FFC[%d, %d], jeita[%d,%d], isEffective:%d\n",
+		chr_debug("[%s][%d]  fv_vote[%d,%d,%d], FFC[%d, %d], jeita[%d,%d], isEffective:%d\n",
 					__func__, info->cp_sm_run_state, fv_vote, last_fv_vote, fv_vote_dec,
 					ffc_fv_vote, last_ffc_fv_vote, jeita_fv_vote, last_jeita_fv_vote, isEffective);
 		last_fv_vote = fv_vote;
@@ -3382,7 +3387,7 @@ static void buckchg_flip_jeita_update(struct mtk_charger *info)
 	int work_mode = 0;
 
 	if (info->project_no != TURNER_CN) {
-  		chr_err("[load_switch] exit mca_buckchg_flip_jeita_update\n");
+  		chr_debug("[load_switch] exit mca_buckchg_flip_jeita_update\n");
   		return;
   	}
 	if(IS_ERR_OR_NULL(info->load_switch_dev) || IS_ERR_OR_NULL(info->bms_slave_psy)){

@@ -1306,7 +1306,7 @@ static int ops_cp_get_tdie(struct charger_device *chg_dev, u32 *val)
 	if (ret)
 		pr_err("%s failed to get cp tdie\n", sc->log_tag);
 
-	pr_err("%s tdie=%d\n", sc->log_tag, *val);
+	pr_debug("%s tdie=%d\n", sc->log_tag, *val);
 
 	return ret;
 }

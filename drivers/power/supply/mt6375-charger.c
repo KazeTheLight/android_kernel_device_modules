@@ -1034,7 +1034,7 @@ static int mt6375_get_chg_status(struct mt6375_chg_data *ddata)
 	if (ret < 0)
 		return ret;
 
-	dev_info_ratelimited(ddata->dev, "%s, attach: %d(%s), ic_stat: %d, chg_en: %d, batt_temp: %d\n",
+	dev_dbg(ddata->dev, "%s, attach: %d(%s), ic_stat: %d, chg_en: %d, batt_temp: %d\n",
 			     __func__, attach, attach_name, stat, chg_en, bm->batt_temp);
 
 	if (ddata->chgdev != NULL) {
@@ -1045,7 +1045,7 @@ static int mt6375_get_chg_status(struct mt6375_chg_data *ddata)
 	vbus = vbus / 1000;
 	if (vbus > 3600 && stat == 1)
 		stat = 4;
-	dev_err(ddata->dev, "%s, get mt6375 charger status=%d vbus = %d\n", __func__, stat, vbus);
+	dev_dbg(ddata->dev, "%s, get mt6375 charger status=%d vbus = %d\n", __func__, stat, vbus);
 
 	switch (stat) {
 	case CHG_STAT_OTG:
@@ -1567,7 +1567,7 @@ static int mt6375_chg_get_property(struct power_supply *psy,
 			val->intval = atomic_read(&ddata->attach[ddata->active_idx]);
 			mutex_unlock(&ddata->attach_lock);
 		}
-		dev_err(ddata->dev, "[%s]get POWER_SUPPLY_PROP_ONLINE:%d\n", __func__, val->intval);
+		dev_dbg(ddata->dev, "[%s]get POWER_SUPPLY_PROP_ONLINE:%d\n", __func__, val->intval);
 		return 0;
 	case POWER_SUPPLY_PROP_STATUS:
 		ret = mt6375_get_chg_status(ddata);
@@ -1959,7 +1959,7 @@ static int mt6375_get_sub_temp(struct charger_device *chg_dev, int *value)
 		return ret;
 	}
 
-	dev_err(ddata->dev, "read sub temp volt=%d\n", volt);
+	dev_dbg(ddata->dev, "read sub temp volt=%d\n", volt);
 
 	res = SUB_RP * volt / (SUB_VREF - volt);
 
@@ -1981,7 +1981,7 @@ static int mt6375_get_sub_temp(struct charger_device *chg_dev, int *value)
 
 	*value = (ts_ntc_table[lower].temp * (res - ts_ntc_table[upper].res) + ts_ntc_table[upper].temp *
 			(ts_ntc_table[lower].res - res)) / (ts_ntc_table[lower].res - ts_ntc_table[upper].res);
-	dev_err(ddata->dev, "read sub temp value = %d\n", *value);
+	dev_dbg(ddata->dev, "read sub temp value = %d\n", *value);
 
 	return ret;
 }
@@ -1998,7 +1998,7 @@ static int mt6375_get_ts_temp(struct charger_device *chg_dev, int *value)
 		return ret;
 	}
 
-	dev_err(mpci->dev, "read ts temp volt=%d\n", volt);
+	dev_dbg(mpci->dev, "read ts temp volt=%d\n", volt);
 
 	volt /= 1000;
 	res = TS_RP * volt / (TS_VREF - volt);
@@ -2021,7 +2021,7 @@ static int mt6375_get_ts_temp(struct charger_device *chg_dev, int *value)
 
 	*value = (ts_ntc_table[lower].temp * (res - ts_ntc_table[upper].res) + ts_ntc_table[upper].temp *
 			(ts_ntc_table[lower].res - res)) / (ts_ntc_table[lower].res - ts_ntc_table[upper].res);
-	dev_err(mpci->dev, "read ADC_CHANNEL_TS value = %d\n", *value);
+	dev_dbg(mpci->dev, "read ADC_CHANNEL_TS value = %d\n", *value);
 
 	return ret;
 }

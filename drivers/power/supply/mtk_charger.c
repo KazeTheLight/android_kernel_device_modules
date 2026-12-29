@@ -1306,7 +1306,7 @@ int smart_soclmt_get_flag(void)
 {
 	if(pinfo ==NULL)
 		return 0;
-	chr_err("%s pinfo->smart_soclmt_trig=%d\n", __func__, pinfo->smart_soclmt_trig);
+	chr_debug("%s pinfo->smart_soclmt_trig=%d\n", __func__, pinfo->smart_soclmt_trig);
 	return pinfo->smart_soclmt_trig;
 }
 EXPORT_SYMBOL(smart_soclmt_get_flag);
@@ -1330,7 +1330,7 @@ int smart_bypass_get_flag(void)
 {
 	if(pinfo ==NULL)
 		return 0;
-	chr_err("%s smart_bypass=%d\n", __func__, pinfo->smart_chg[SMART_CHG_BYPASS].en_ret);
+	chr_debug("%s smart_bypass=%d\n", __func__, pinfo->smart_chg[SMART_CHG_BYPASS].en_ret);
 	return pinfo->smart_chg[SMART_CHG_BYPASS].en_ret;
 }
 EXPORT_SYMBOL(smart_bypass_get_flag);
@@ -2939,7 +2939,7 @@ int input_suspend_get_flag(void)
 {
 	if(pinfo ==NULL)
 		return 0;
-	chr_err("%s pinfo->input_suspend=%d\n", __func__, pinfo->input_suspend);
+	chr_debug("%s pinfo->input_suspend=%d\n", __func__, pinfo->input_suspend);
 	return pinfo->input_suspend;
 }
 EXPORT_SYMBOL(input_suspend_get_flag);
@@ -5454,7 +5454,7 @@ static int mt_usb_get_property(struct power_supply *psy,
 
 	info = (struct mtk_charger *)power_supply_get_drvdata(psy);
 
-	chr_err("%s psp:%d\n", __func__, psp);
+	chr_debug("%s psp:%d\n", __func__, psp);
 	if (info->project_no == DALI_CN || info->project_no == KLIMT_GL) {
 		info->usb_desc.type = get_charger_type(info);
 		if((info->usb_desc.type == POWER_SUPPLY_TYPE_USB) && (info->pd_type == MTK_PD_CONNECT_PE_READY_SNK_APDO))
@@ -5605,7 +5605,7 @@ static int real_type_get(struct mtk_charger *gm,
 		*val = gm->real_type;
 	else
 		*val = 0;
-	chr_err("%s %d\n", __func__, *val);
+	chr_debug("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -6746,7 +6746,7 @@ static int sub_connector_temp_get(struct mtk_charger *gm,
 			*val = gm->fake_sub_temp;
 	} else
 		*val = 0;
-	chr_err("%s %d\n", __func__, *val);
+	chr_debug("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -6771,7 +6771,7 @@ static int connector_temp_get(struct mtk_charger *gm,
 			*val = gm->fake_typec_temp;
 	} else
 		*val = 0;
-	chr_err("%s %d\n", __func__, *val);
+	chr_debug("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -6919,7 +6919,7 @@ static int input_suspend_get(struct mtk_charger *gm,
 		*val = gm->input_suspend;
 	else
 		*val = 0;
-	chr_err("%s %d\n", __func__, *val);
+	chr_debug("%s %d\n", __func__, *val);
 	return 0;
 }
 
@@ -7386,7 +7386,7 @@ static int board_temp_get(struct mtk_charger *gm,
 	int *val)
 {
 	*val = gm->board_temp;
-	chr_err("%s val:%d\n", __func__, *val);
+	chr_debug("%s val:%d\n", __func__, *val);
 	return 0;
 }
 

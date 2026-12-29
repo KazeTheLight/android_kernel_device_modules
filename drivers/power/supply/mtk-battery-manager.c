@@ -1630,7 +1630,7 @@ static int power_supply_read_temp(struct thermal_zone_device *tzd,
 	if (gm->project_no == DALI_CN || gm->project_no == KLIMT_GL || gm->project_no == GOYA_GL ||
 			gm->project_no == KLEE_CN || gm->project_no == KLEE_GL || gm->project_no == DASH_CN) {
 		bms_get_property(BMS_PROP_REAL_TEMP, &batt_temp);
-		pr_err("batt_thermal real_temp:%d\n", batt_temp);
+		pr_debug("batt_thermal real_temp:%d\n", batt_temp);
 	} else {
 		power_supply_get_property(gm->ti_bms_psy, POWER_SUPPLY_PROP_TEMP, &val);
 		batt_temp = val.intval;
