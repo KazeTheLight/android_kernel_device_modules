@@ -622,36 +622,6 @@ static void mtk_i3c_dump_reg(struct mtk_i3c_master *i3c)
 	mtk_i3c_gpio_dump(i3c);
 }
 
-static enum i3c_addr_slot_status
-i3c_bus_get_addr_slot_status(struct i3c_bus *bus, u16 addr)
-{
-	unsigned long status;
-	int bitpos = addr * 2;
-
-	if (addr > I2C_MAX_ADDR)
-		return I3C_ADDR_SLOT_RSVD;
-
-	status = bus->addrslots[bitpos / BITS_PER_LONG];
-	status >>= bitpos % BITS_PER_LONG;
-
-	return status & I3C_ADDR_SLOT_STATUS_MASK;
-}
-
-static void i3c_bus_set_addr_slot_status(struct i3c_bus *bus, u16 addr,
-					 enum i3c_addr_slot_status status)
-{
-	int bitpos = addr * 2;
-	unsigned long *ptr;
-
-	if (addr > I2C_MAX_ADDR)
-		return;
-
-	ptr = bus->addrslots + (bitpos / BITS_PER_LONG);
-	*ptr &= ~((unsigned long)I3C_ADDR_SLOT_STATUS_MASK <<
-						(bitpos % BITS_PER_LONG));
-	*ptr |= (unsigned long)status << (bitpos % BITS_PER_LONG);
-}
-
 static void *i3c_ccc_cmd_dest_init(struct i3c_ccc_cmd_dest *dest, u8 addr,
 		u16 payloadlen)
 {
