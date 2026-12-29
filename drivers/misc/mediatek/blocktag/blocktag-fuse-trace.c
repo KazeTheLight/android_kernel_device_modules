@@ -12,7 +12,15 @@
 #include <linux/tracepoint.h>
 #include <linux/smp.h>
 #include <fuse_i.h>
+#include <linux/sched/clock.h>
 #include <fuse_dev_i.h>
+
+/* FUSE BPF is not part of 7.4, so requests never carry these bits. */
+#ifndef FUSE_OPCODE_FILTER
+#define FUSE_OPCODE_FILTER	0x0ffff
+#define FUSE_PREFILTER		(1 << 16)
+#define FUSE_POSTFILTER		(1 << 17)
+#endif
 
 static struct {
 	const char *name;

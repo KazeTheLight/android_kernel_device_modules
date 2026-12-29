@@ -36,8 +36,10 @@
 #include <trace/hooks/cpufreq.h>
 
 #include "mbraink_process.h"
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 #include <binder_internal.h>
 #include <binder_trace.h>
+#endif
 
 #define PROCESS_INFO_STR	\
 	"pid=%-10u:uid=%u,priority=%d,utime=%llu,stime=%llu,cutime=%llu,cstime=%llu,name=%s\n"
