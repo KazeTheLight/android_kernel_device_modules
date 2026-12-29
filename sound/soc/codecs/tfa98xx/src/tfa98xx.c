@@ -14,6 +14,7 @@
 
 #define pr_fmt(fmt) "%s(): " fmt, __func__
 
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/i2c.h>
 #include <sound/core.h>
@@ -1731,7 +1732,7 @@ static int tfa98xx_spksw_gpio_put(struct snd_kcontrol *kcontrol,
 
 	dev_info(&tfa98xx->i2c->dev, "spk_sw = %d\n", spk_sw_gpio);
 
-	gpio_set_value_cansleep(tfa98xx->spk_sw_gpio, !!spk_sw_gpio);
+	gpiod_set_raw_value_cansleep(gpio_to_desc(tfa98xx->spk_sw_gpio), !!spk_sw_gpio);
 
 	return 0;
 }
@@ -3271,9 +3272,9 @@ static int tfa98xx_ext_reset(struct tfa98xx *tfa98xx)
 {
 	if (tfa98xx && gpio_is_valid(tfa98xx->reset_gpio)) {
 		int reset = tfa98xx->reset_polarity;
-		gpio_set_value_cansleep(tfa98xx->reset_gpio, reset);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(tfa98xx->reset_gpio), reset);
 		mdelay(1);
-		gpio_set_value_cansleep(tfa98xx->reset_gpio, !reset);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(tfa98xx->reset_gpio), !reset);
 		mdelay(1);
 	}
 	return 0;

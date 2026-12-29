@@ -12,6 +12,7 @@
  * option) any later version.
  */
 
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/kernel.h>
 #include <linux/i2c.h>
@@ -321,9 +322,9 @@ static int aw21024_led_init(struct aw21024 *aw21024)
 static int aw21024_hw_reset(struct aw21024 *aw21024)
 {
 	if (aw21024 && gpio_is_valid(aw21024->reset_gpio)) {
-		gpio_set_value_cansleep(aw21024->reset_gpio, 0);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw21024->reset_gpio), 0);
 		usleep_range(2000, 4000);
-		gpio_set_value_cansleep(aw21024->reset_gpio, 1);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw21024->reset_gpio), 1);
 		usleep_range(2000, 4000);
 	} else {
 		dev_err(aw21024->dev, "%s:  failed\n", __func__);
@@ -335,7 +336,7 @@ static int aw21024_hw_reset(struct aw21024 *aw21024)
 static int aw21024_hw_off(struct aw21024 *aw21024)
 {
 	if (aw21024 && gpio_is_valid(aw21024->reset_gpio)) {
-		gpio_set_value_cansleep(aw21024->reset_gpio, 0);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw21024->reset_gpio), 0);
 		usleep_range(200, 400);
 	} else {
 		dev_err(aw21024->dev, "%s:  failed\n", __func__);

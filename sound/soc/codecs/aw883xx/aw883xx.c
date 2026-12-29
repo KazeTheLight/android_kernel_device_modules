@@ -11,6 +11,7 @@
  * option) any later version.
  */
 
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/i2c.h>
 #include <sound/core.h>
@@ -1892,9 +1893,9 @@ static int aw883xx_hw_reset(struct aw883xx *aw883xx)
 	//one_rst
 	if(one_rst_hw == 0){
 		if (gpio_is_valid(aw883xx->reset_gpio)) {
-			gpio_set_value_cansleep(aw883xx->reset_gpio, 0);
+			gpiod_set_raw_value_cansleep(gpio_to_desc(aw883xx->reset_gpio), 0);
 			usleep_range(AW_1000_US, AW_1000_US + 10);
-			gpio_set_value_cansleep(aw883xx->reset_gpio, 1);
+			gpiod_set_raw_value_cansleep(gpio_to_desc(aw883xx->reset_gpio), 1);
 			usleep_range(AW_1000_US, AW_1000_US + 10);
 			one_rst_hw = 1;
 		} else {

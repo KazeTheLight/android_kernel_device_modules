@@ -5,6 +5,7 @@
 
 #include "fsm_public.h"
 #if defined(CONFIG_FSM_CODEC)
+#include <linux/gpio/consumer.h>
 #include <linux/regmap.h>
 #include <linux/i2c.h>
 #include <linux/mutex.h>
@@ -264,7 +265,7 @@ static int fsm_spksw_gpio_put(struct snd_kcontrol *kcontrol,
 	fsm_config_t *cfg = fsm_get_config();
 	int spksw_level = ucontrol->value.enumerated.item[0];
 	pr_info("spksw = %d\n", spksw_level);
-	gpio_set_value_cansleep(cfg->spksw_gpio, !!spksw_level);
+	gpiod_set_raw_value_cansleep(gpio_to_desc(cfg->spksw_gpio), !!spksw_level);
 	return 0;
 }
 

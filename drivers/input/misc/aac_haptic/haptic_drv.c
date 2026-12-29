@@ -8,6 +8,7 @@
  * the Free Software Foundation (version 2 of the License only).
  */
 #define  DEBUG
+#include <linux/gpio/consumer.h>
 #include <linux/pinctrl/consumer.h>
 #include <linux/gpio.h>
 
@@ -1518,9 +1519,9 @@ int32_t haptic_hw_reset(struct ics_haptic_data *haptic_data)
 
     if (!haptic_data->enable_pin_control) {
         if (haptic_data && gpio_is_valid(haptic_data->gpio_en)) {
-            gpio_set_value_cansleep(haptic_data->gpio_en, 0);
+            gpiod_set_raw_value_cansleep(gpio_to_desc(haptic_data->gpio_en), 0);
             usleep_range(1000, 2000);
-            gpio_set_value_cansleep(haptic_data->gpio_en, 1);
+            gpiod_set_raw_value_cansleep(gpio_to_desc(haptic_data->gpio_en), 1);
             usleep_range(2000, 4000);
         } else {
             ics_err("%s:  failed\n", __func__);

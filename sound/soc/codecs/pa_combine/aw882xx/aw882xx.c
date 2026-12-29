@@ -13,6 +13,7 @@
  */
 
 /*#define DEBUG*/
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/i2c.h>
 #include <sound/core.h>
@@ -2454,9 +2455,9 @@ int aw882xx_hw_reset(struct aw882xx *aw882xx)
 	aw_dev_info(aw882xx->dev, "enter");
 
 	if (gpio_is_valid(aw882xx->reset_gpio)) {
-		gpio_set_value_cansleep(aw882xx->reset_gpio, 0);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw882xx->reset_gpio), 0);
 		mdelay(1);
-		gpio_set_value_cansleep(aw882xx->reset_gpio, 1);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw882xx->reset_gpio), 1);
 		mdelay(2);
 	} else {
 		aw_dev_info(aw882xx->dev, "has no reset gpio");
@@ -3139,7 +3140,7 @@ static int aw882xx_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id 
 			if (gpio_is_valid(aw882xx->irq_gpio))
 				gpio_free(aw882xx->irq_gpio);
 			if (gpio_is_valid(aw882xx->reset_gpio)) {
-				gpio_set_value_cansleep(aw882xx->reset_gpio, 0);
+				gpiod_set_raw_value_cansleep(gpio_to_desc(aw882xx->reset_gpio), 0);
 				gpio_free(aw882xx->reset_gpio);
 			}
 			if (gpio_is_valid(aw882xx->spk_sw_gpio)) {

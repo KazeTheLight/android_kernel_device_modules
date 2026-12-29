@@ -12,6 +12,7 @@
  *
  */
 
+#include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
 #include <linux/gpio.h>
 #include <linux/of_gpio.h>
@@ -319,9 +320,9 @@ void aw87xxx_dev_hw_pwr_ctrl(struct aw_device *aw_dev, bool enable)
 	}
 	if (enable) {
 		if (aw87xxx_dev_gpio_is_valid(aw_dev)) {
-			gpio_set_value_cansleep(aw_dev->rst_gpio, AW_GPIO_LOW_LEVEL);
+			gpiod_set_raw_value_cansleep(gpio_to_desc(aw_dev->rst_gpio), AW_GPIO_LOW_LEVEL);
 			mdelay(2);
-			gpio_set_value_cansleep(aw_dev->rst_gpio, AW_GPIO_HIGHT_LEVEL);
+			gpiod_set_raw_value_cansleep(gpio_to_desc(aw_dev->rst_gpio), AW_GPIO_HIGHT_LEVEL);
 			mdelay(2);
 			aw_dev->hwen_status = AW_DEV_HWEN_ON;
 			AW_DEV_LOGI(aw_dev->dev, "hw power on");
@@ -330,7 +331,7 @@ void aw87xxx_dev_hw_pwr_ctrl(struct aw_device *aw_dev, bool enable)
 		}
 	} else {
 		if (aw87xxx_dev_gpio_is_valid(aw_dev)) {
-			gpio_set_value_cansleep(aw_dev->rst_gpio, AW_GPIO_LOW_LEVEL);
+			gpiod_set_raw_value_cansleep(gpio_to_desc(aw_dev->rst_gpio), AW_GPIO_LOW_LEVEL);
 			mdelay(2);
 			aw_dev->hwen_status = AW_DEV_HWEN_OFF;
 			AW_DEV_LOGI(aw_dev->dev, "hw power off");

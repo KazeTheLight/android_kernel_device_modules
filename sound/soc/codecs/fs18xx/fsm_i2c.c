@@ -4,6 +4,7 @@
  * Copyright (C) Fourier Semiconductor Inc. 2016-2020. All rights reserved.
  */
 #include "fsm_public.h"
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/moduleparam.h>
 #include <linux/gpio.h>
@@ -275,9 +276,9 @@ static int fsm_ext_reset(fsm_dev_t *fsm_dev)
 		return 0;
 	}
 	if (fsm_dev && gpio_is_valid(fsm_dev->rst_gpio)) {
-		gpio_set_value_cansleep(fsm_dev->rst_gpio, 0);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(fsm_dev->rst_gpio), 0);
 		fsm_delay_ms(10); // mdelay
-		gpio_set_value_cansleep(fsm_dev->rst_gpio, 1);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(fsm_dev->rst_gpio), 1);
 		fsm_delay_ms(1); // mdelay
 		cfg->reset_chip = true;
 	}

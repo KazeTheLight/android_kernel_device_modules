@@ -3,6 +3,7 @@
  * Copyright (c) 2019 Awinic Inc.
  */
 
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/i2c.h>
 #include <linux/gpio.h>
@@ -169,9 +170,9 @@ static unsigned int aw87519_hw_on(struct aw87519 *aw87519)
 	pr_info("%s right enter\n", __func__);
 
 	if (aw87519 && gpio_is_valid(aw87519->reset_gpio)) {
-		gpio_set_value_cansleep(aw87519->reset_gpio, 0);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw87519->reset_gpio), 0);
 		usleep_range(2000, 2500);
-		gpio_set_value_cansleep(aw87519->reset_gpio, 1);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw87519->reset_gpio), 1);
 		usleep_range(2000, 2500);
 		aw87519->hwen_flag = 1;
 		aw87519_i2c_write(aw87519, 0x64, 0x2C);
@@ -187,7 +188,7 @@ static unsigned int aw87519_hw_off(struct aw87519 *aw87519)
 	pr_info("%s enter\n", __func__);
 
 	if (aw87519 && gpio_is_valid(aw87519->reset_gpio)) {
-		gpio_set_value_cansleep(aw87519->reset_gpio, 0);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw87519->reset_gpio), 0);
 		usleep_range(2000, 2500);
 		aw87519->hwen_flag = 0;
 	} else {
@@ -587,9 +588,9 @@ static int aw87519_hw_reset(struct aw87519 *aw87519)
 	pr_info("%s enter\n", __func__);
 
 	if (aw87519 && gpio_is_valid(aw87519->reset_gpio)) {
-		gpio_set_value_cansleep(aw87519->reset_gpio, 0);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw87519->reset_gpio), 0);
 		usleep_range(2000, 2500);
-		gpio_set_value_cansleep(aw87519->reset_gpio, 1);
+		gpiod_set_raw_value_cansleep(gpio_to_desc(aw87519->reset_gpio), 1);
 		usleep_range(2000, 2500);
 		aw87519->hwen_flag = 1;
 	} else {

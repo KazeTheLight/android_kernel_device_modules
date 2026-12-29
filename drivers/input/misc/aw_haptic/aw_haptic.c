@@ -12,6 +12,7 @@
  * Free Software Foundation;  either version 2 of the  License, or (at your
  * option) any later version.
  */
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/kernel.h>
 #include <linux/i2c.h>
@@ -384,10 +385,10 @@ static int awinic_hw_reset(struct awinic *awinic)
 
 	if (!awinic->enable_pin_control) {
 		if (awinic && gpio_is_valid(awinic->reset_gpio)) {
-			gpio_set_value_cansleep(awinic->reset_gpio, 0);
+			gpiod_set_raw_value_cansleep(gpio_to_desc(awinic->reset_gpio), 0);
 			aw_info("%s pull down1\n", __func__);
 			usleep_range(5000, 5500);
-			gpio_set_value_cansleep(awinic->reset_gpio, 1);
+			gpiod_set_raw_value_cansleep(gpio_to_desc(awinic->reset_gpio), 1);
 			aw_info("%s pull up1\n", __func__);
 			usleep_range(8000, 8500);
 		} else {
