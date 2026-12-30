@@ -3277,13 +3277,22 @@ GED_ERROR ged_kpi_hint_frame_info(
 	struct GED_BRIDGE_OUT_HINT_FRAME_INFO *out)
 {
 #ifdef MTK_GED_KPI
+	struct GED_KPI_HEAD *head;
+
 	if (out == NULL)
 		return GED_ERROR_FAIL;
 
 	out->eError = GED_OK;
-	out->mainHead_fps_v = main_head->target_fps_v;
-	out->mainHead_fps_gpu = main_head->t_gpu_fps;
-	out->mainHead_BQ_ID = main_head->ullWnd;
+	out->mainHead_fps_v = 0;
+	out->mainHead_fps_gpu = 0;
+	out->mainHead_BQ_ID = 0;
+	/* there is no main head before the first frame and after the last one */
+	head = READ_ONCE(main_head);
+	if (head) {
+		out->mainHead_fps_v = head->target_fps_v;
+		out->mainHead_fps_gpu = head->t_gpu_fps;
+		out->mainHead_BQ_ID = head->ullWnd;
+	}
 	return GED_OK;
 #else
 	return GED_OK;
