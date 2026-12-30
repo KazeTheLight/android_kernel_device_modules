@@ -1770,7 +1770,7 @@ static int hang_detect_thread(void *arg)
 
 	sched_setscheduler(current, SCHED_FIFO, &param);
 	reset_hang_info();
-	msleep(120 * 1000);
+	schedule_timeout_idle(msecs_to_jiffies(120 * 1000));
 	pr_debug("[Hang_Detect] hang_detect thread starts.\n");
 
 	if (monitor_hang_boot_up_enable) {
@@ -1829,7 +1829,7 @@ static int hang_detect_thread(void *arg)
 			hang_detect_counter--;
 		}
 
-		msleep((HD_INTER) * 1000);
+		schedule_timeout_idle(msecs_to_jiffies((HD_INTER) * 1000));
 	}
 	return 0;
 }

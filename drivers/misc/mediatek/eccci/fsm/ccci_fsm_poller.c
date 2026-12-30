@@ -3,6 +3,9 @@
  * Copyright (C) 2016 MediaTek Inc.
  */
 
+#include <linux/jiffies.h>
+#include <linux/sched.h>
+
 #include "ccci_fsm_internal.h"
 #include "modem_sys.h"
 #include "ccci_mbrain.h"
@@ -162,7 +165,7 @@ static int fsm_poll_main(void *data)
 			}
 		}
 next:
-		msleep(POLLING_INTERVAL_TIME);
+		schedule_timeout_idle(msecs_to_jiffies(POLLING_INTERVAL_TIME));
 	}
 	return 0;
 }

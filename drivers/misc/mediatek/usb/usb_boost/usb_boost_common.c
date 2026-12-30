@@ -347,7 +347,7 @@ static void boost_work(struct work_struct *work_struct)
 		if (raw)
 			__boost_act(id, ACT_HOLD);
 
-		msleep(poll_intval);
+		schedule_timeout_idle(msecs_to_jiffies(poll_intval));
 
 	}
 
@@ -412,7 +412,7 @@ static void audio_boost_work(struct work_struct *work_struct)
 			break;
 		}
 
-		msleep(500);
+		schedule_timeout_idle(msecs_to_jiffies(500));
 	}
 
 	audio_core_release();

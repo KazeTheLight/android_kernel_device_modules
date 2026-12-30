@@ -5119,7 +5119,7 @@ static int cmdq_record_buffer_usage(void *data)
 {
 	while (!kthread_should_stop()) {
 		cmdq_util_buff_track(&BUF_SIZE_THRD_MAX[0][0], CMDQ_HW_MAX, CMDQ_THR_MAX_COUNT);
-		msleep(1000 * 60);
+		schedule_timeout_idle(msecs_to_jiffies(1000 * 60));
 	}
 	return 0;
 }
